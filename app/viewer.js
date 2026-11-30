@@ -126,7 +126,7 @@ function dotCursor(color, px) {
 }
 
 // Tools a finger uses when "finger draws" is on (otherwise a finger pans).
-const DRAW_TOOLS = new Set(["pen", "highlight", "box", "eraser", "select", "measure", "content", "snip", "lasso"]);
+const DRAW_TOOLS = new Set(["pen", "highlight", "box", "eraser", "select", "measure", "content", "snip", "lasso", "ocr"]);
 // Signatures and pasted pictures: images that keep their proportions.
 const isPic = (k) => k === "sig" || k === "image";
 const FONT_CSS = { Helv: "Helvetica, Arial, sans-serif", TiRo: '"Times New Roman", Times, serif', Cour: '"Courier New", Courier, monospace' };
@@ -370,6 +370,36 @@ export class Viewer {
       scale: this.scale,
       sx: this.sx / this.scale,
     };
+  }
+
+  // Go back to a view from viewState(): the page, the place on it and the
+  // zoom (a fit zoom is fitted again, the window may have changed size).
+  applyView(v) {
+    if (!this.doc || !v) return;
+    this._stopInertia();
+    const page = clamp(v.page || 0, 0, this.doc.pages.length - 1);
+    this.zoomMode = v.mode || "custom";
+    this.scale = clamp(this.zoomMode !== "custom" ? this._fitScale(this.zoomMode, page) : v.scale || this.scale, MIN_SCALE, MAX_SCALE);
+    this._layout();
+    this.sx = v.sx != null ? v.sx * this.scale : (this.L.worldW - this.vw) / 2;
+    this.sy = this.L.top[page] - PAD + (v.offset || 0) * this.scale;
+    this._clamp();
+    this._positionAll();
+    this._update();
+    this.cb.onZoom?.(this.scale, this.zoomMode);
+    this._penCursor();
+  }
+
+  // The middle of a view (from viewState()) in document points, pages
+  // stacked top to bottom, and the view's size in points: to tell how far
+  // apart two views are.
+  viewSpot(v) {
+    if (!this.doc || !v) return null;
+    const P = this.doc.pages, i = clamp(v.page || 0, 0, P.length - 1);
+    let y = 0;
+    for (let k = 0; k < i; k++) y += P[k].h;
+    const s = v.scale || this.scale;
+    return { x: (v.sx || 0) + this.vw / 2 / s, y: y + (v.offset || 0) + this.vh / 2 / s, w: this.vw / s, h: this.vh / s, scale: s, page: i };
   }
 
   // ------------------------------------------------------------ geometry
@@ -1309,6 +1339,7 @@ export class Viewer {
     if (tapLike && this.tool === "content") { this._replaceTap(ptr); return; }
     // Snip tool: a tap puts the copied picture there.
     if (tapLike && this.tool === "snip" && this._snipTap(ptr.x, ptr.y)) return;
+    if (tapLike && this.tool === "ocr") return;
     if (!cancelled && !a.resumed && ptr.type === "touch" && moved < 12 && t - ptr.t0 < 300) {
       this._tap(ptr);
       return;
@@ -1411,6 +1442,8 @@ export class Viewer {
     // Edit content: drag a box to erase an area; tap text to retype it.
     else if (this.tool === "content") { this._startBox(base, p, "redact"); this.action.tapEdit = true; }
     else if (this.tool === "snip") this.action = { ...base, kind: "snip", pts: [p], len: 0 };
+    // Read text (OCR): the same box (or loop) as Snip; its text is read.
+    else if (this.tool === "ocr") this.action = { ...base, kind: "snip", ocr: true, pts: [p], len: 0 };
     else return false;
     return true;
   }
@@ -1465,13 +1498,14 @@ export class Viewer {
     if (cancel || (rect[2] - rect[0]) * this.scale < 6 || (rect[3] - rect[1]) * this.scale < 6) {
       this._clearLive();
       // Hardly moved: a tap, which pastes the copied picture there.
-      if (!cancel && a.len * this.scale < 6) this.cb.onSnipTap?.(a.page, a.pts[0]);
+      if (!cancel && a.len * this.scale < 6 && !a.ocr) this.cb.onSnipTap?.(a.page, a.pts[0]);
       return;
     }
     this._drawSnip(a, true);
     clearTimeout(this._snipFade);
     this._snipFade = setTimeout(() => { if (!this.action) this._clearLive(); }, 900);
-    this.cb.onSnip?.({ page: a.page, rect: rect.map(round2), poly: poly && poly.map((q) => [round2(q[0]), round2(q[1])]), zoom: this.scale * this.dpr });
+    const out = { page: a.page, rect: rect.map(round2), poly: poly && poly.map((q) => [round2(q[0]), round2(q[1])]), zoom: this.scale * this.dpr };
+    if (a.ocr) this.cb.onOcrArea?.(out); else this.cb.onSnip?.(out);
   }
 
   _snipTap(x, y) {

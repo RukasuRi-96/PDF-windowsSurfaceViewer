@@ -4,13 +4,13 @@
 
 A fast PDF reader and markup app for Windows tablets like the Surface Pro, for touch, pen and mouse. It lists every PDF in a folder (including subfolders) down the left, opens up to four PDFs side by side (each one fully editable), merges PDFs, lets you delete, add, copy in, move and rotate pages, copies any part of a page as a picture you can paste back at the same size, finds words in a PDF, lists every markup, saves by itself if you want, and lets you highlight, write and draw on them, add boxes, arrows, clouds, callouts and text, sign them, copy text, and measure distances and areas on scaled drawings. Draw a lasso round markups (or hold the pen's side button) to move, resize, copy or delete several at once. You can also erase parts of a page or retype a line of its text, and embed your markups so they can no longer be moved. Everything you add is saved into the PDF itself.
 
-### ⬇ [Download Eagles PDF viewer for Windows (EaglesPDF-Setup.zip, 5 MB)](https://github.com/RukasuRi-96/PDF-windowsSurfaceViewer/raw/main/downloads/EaglesPDF-Setup.zip)
+### ⬇ [Download Eagles PDF viewer for Windows (EaglesPDF-Setup.zip, 10 MB)](https://github.com/RukasuRi-96/PDF-windowsSurfaceViewer/raw/main/downloads/EaglesPDF-Setup.zip)
 
 Then extract the zip and double-click **Install Eagles PDF viewer** ([step by step](#install)). The link works without signing in to GitHub, and the installed app keeps itself up to date from this repository. Setup fetches the Electron runtime from Electron's official GitHub releases and checks its fingerprint.
 
 ![Eagles PDF viewer measuring a services layout drawing at 1:100](docs/screenshot.jpg)
 
-**Current version: 1.12.0** · Windows 10 or 11, 64-bit
+**Current version: 1.13.0** · Windows 10 or 11, 64-bit
 
 - [Install](#install)
 - [Getting started](#getting-started)
@@ -22,7 +22,7 @@ Then extract the zip and double-click **Install Eagles PDF viewer** ([step by st
 
 You need Windows 10 or 11 on a 64-bit Intel or AMD PC, such as a Surface Pro 9 with an Intel Core i5 or i7. You also need an internet connection while setup runs, and you don't need administrator rights.
 
-1. Download **[`EaglesPDF-Setup.zip`](https://github.com/RukasuRi-96/PDF-windowsSurfaceViewer/raw/main/downloads/EaglesPDF-Setup.zip)** (about 5 MB). The link downloads it straight away. You can also find it in the [`downloads` folder](downloads/EaglesPDF-Setup.zip) (click the **Download raw file** button ↓ there). Don't use the green **Code → Download ZIP** button; that gives you the source code, not the installer.
+1. Download **[`EaglesPDF-Setup.zip`](https://github.com/RukasuRi-96/PDF-windowsSurfaceViewer/raw/main/downloads/EaglesPDF-Setup.zip)** (about 10 MB). The link downloads it straight away. You can also find it in the [`downloads` folder](downloads/EaglesPDF-Setup.zip) (click the **Download raw file** button ↓ there). Don't use the green **Code → Download ZIP** button; that gives you the source code, not the installer.
 2. Right-click the zip and choose **Extract All…**, then **Extract**. Setup doesn't work from inside the zip.
 3. The extracted folder holds **Install Eagles PDF viewer**, **README** and a **files** folder. Double-click **Install Eagles PDF viewer**.
    - Its full name is `Install Eagles PDF viewer.cmd`, but Windows usually hides the `.cmd` ending.
@@ -48,7 +48,7 @@ From version 1.10.0 the app **updates itself**:
 
 - A few seconds after it starts (and every few hours), it looks for a new version. When there is one, a message says so and a dot appears on the **⋯** button.
 - Click **Update…** on the message, or **⋯ → Update to version …**, to see what's new and choose **Update now**. You can also check yourself any time with **⋯ → Check for updates**.
-- The update is downloaded (usually about 5 MB) and checked against its SHA-256 fingerprint. Then choose **Restart now**, or **When I close the app** to have it installed when you close Eagles. It reopens by itself after a restart.
+- The update is downloaded (usually about 10 MB) and checked against its SHA-256 fingerprint. Then choose **Restart now**, or **When I close the app** to have it installed when you close Eagles. It reopens by itself after a restart.
 - Your settings, signatures, shortcuts, toolbar and open PDFs are kept. If a future version needs a new app runtime, the installer window opens to finish the update.
 - The app closes only once its installer helper is running, and the next start says whether the update took. If an update ever can't install itself, a message says so, shows what happened, and offers the installer (**Get the installer**). Nothing is changed in that case.
 - To stop it looking by itself, untick **Look for updates automatically** in the update window.
@@ -101,6 +101,8 @@ Every PDF you open gets a tab along the top, like in a web browser. Opening anot
 | **Keyboard** | Arrow keys, PgUp/PgDn, Space | Ctrl + / Ctrl − | Ctrl+0 fits width, Ctrl+9 fits page, Home/End jump to the first/last page |
 
 To jump to a page, click the page counter at the bottom of the screen and type a page number, or a page name such as `A-101` if the PDF has them (see [page names](#page-names)).
+
+**Back to where you were.** Press **Backspace**, the **back button** on your mouse, **Alt+←**, or the **←** arrow in the toolbar to go back to your previous view: where you were before you jumped somewhere (a page from the Pages panel or Go to page, a search result, a markup from the list, Home/End) or moved far away (a long scroll or pan, a big zoom). Press it again to go further back. **Shift+Backspace**, the mouse's **forward button** or **Alt+→** go forward again. Small moves while you read don't count, so Back takes you to the last place you actually were. Each tab remembers its own views.
 
 **Mouse wheel: scroll or zoom.** Open the **⋯** menu (or the **%** zoom menu) and choose **Mouse wheel scrolls** or **Mouse wheel zooms**.
 - In zoom mode, the wheel zooms around the pointer, and Shift+wheel scrolls.
@@ -161,7 +163,7 @@ Choose the **Shapes** tool (**B**), then tap it again (or its small ▾) to pick
   - Drag a callout's **round tip** to point it somewhere else. Moving a callout's box keeps its tip where it was.
 - **Retype** a text box or callout: tap it again, click **Edit text**, or press **Enter**. Delete all the text to remove it.
 - **Restyle:** with a shape or pen stroke selected, tap the coloured dot next to the tools. Its colour, thickness, text size and white-background choices apply to the selection.
-- **Delete** with the **Delete** (or **Backspace**) key or the **Delete** button. Tap blank paper or press **Esc** to deselect.
+- **Delete** with the **Delete** key or the **Delete** button. (**Backspace** goes back to your previous view instead, so it can't delete a markup by accident.) Tap blank paper or press **Esc** to deselect.
 
 Each change updates the same markup in the PDF, so replies or status added to it in Acrobat or Bluebeam stay attached. Every change is one undo step.
 
@@ -293,6 +295,16 @@ Press **Ctrl+F** (or the magnifier in the toolbar) and type. Every match is mark
 
 The search ignores capitals and extra spaces, and starts with the matches from the page you're reading. It runs a few pages at a time in the background, so the first matches show up straight away even in a 500-page PDF, and you can keep working while it finishes. With PDFs side by side it searches the one in use. **Ctrl+Shift+F** filters the file list instead.
 
+#### Scans and pictures: read their text (OCR)
+
+Scanned pages, and drawings saved as pictures, have no text the app can search or copy. OCR (optical character recognition) reads it from the picture. It runs inside the app, without the internet, in English.
+
+- **Read text from part of a page:** choose **Read text** in the toolbar (the scan icon, or the **O** key), then drag a box over the text, or over a picture of text. The text appears in a window where you can correct it and **Copy** it. Hold a page (or right-click) → **Read text (OCR)** does the same.
+- **Make whole pages searchable:** **⋯ → Recognize text (OCR)…**, then choose this page, the pages selected in the Pages panel, or all pages. The words are put over the page pictures as invisible text, so search finds them, and you can select and copy them like normal text. Pages that already have text are skipped. A page takes a few seconds (big drawings longer); a bar shows the progress, with **Cancel**, and you can keep working meanwhile. **Ctrl+Z** takes the text off again; **Save** keeps it in the PDF. In the Pages panel, right-click pages → **Recognize text** for just those.
+- **Read a picture file:** **⋯ → Read text from a picture file…** (PNG, JPG and others).
+
+OCR is very good on printed text and less sure on handwriting, stamps and very small print: zoom in and draw a box round small text to read it better. Always check the text before you rely on it.
+
 ### 13. The markups list
 
 Click the **Markups** button at the top right (or the **Markups** tab in the side panel, or **Ctrl+Shift+M**). Every markup in the PDF is listed page by page: what it is (pen, marker, highlight, box, arrow, text, callout, signature, picture, measurement, erase area, edited text), in its colour, with its words (a text box's text, the highlighted words, a measurement's value), who made it and when.
@@ -371,7 +383,7 @@ The defaults:
 
 | Keys | Action |
 |---|---|
-| V · H · M · P · B · S · E · L · C · X · R | Select · Pan · Highlight · Pen · Shapes · Signature · Eraser · Lasso · Snip · Edit content · Measure |
+| V · H · M · P · B · S · E · L · C · O · X · R | Select · Pan · Highlight · Pen · Shapes · Signature · Eraser · Lasso · Snip · Read text (OCR) · Edit content · Measure |
 | T | Finger draws on/off |
 | Ctrl+S / Ctrl+Shift+S | Save / Save as |
 | Ctrl+Z / Ctrl+Y (or Ctrl+Shift+Z) | Undo / Redo |
@@ -380,7 +392,8 @@ The defaults:
 | Ctrl+V | Paste what you copied last: markups, or a picture at the same size |
 | Ctrl+F · F3 / Shift+F3 | Search in the PDF · next / previous match |
 | Arrow keys (Shift: further) | Move markups selected with the lasso |
-| Enter or F2 · Delete or Backspace | Edit the selected text box or callout · delete the selected markups |
+| Enter or F2 · Delete | Edit the selected text box or callout · delete the selected markups |
+| Backspace or Alt+← · Shift+Backspace or Alt+→ (or the mouse's back / forward buttons) | Back to the previous view · forward again |
 | Ctrl + / Ctrl − / Ctrl+0 / Ctrl+9 / Ctrl+1 | Zoom in / out / fit width / fit page / 100% |
 | PgUp / PgDn / Space · Home / End | Scroll a screen · first / last page |
 | Ctrl+G | Go to page (number or name) |
@@ -440,6 +453,7 @@ Eagles PDF viewer is an [Electron](https://www.electronjs.org/) app that renders
 | `app/sidebar.js` | Virtualized folder tree, so thousands of files stay instant. Ctrl/Shift+click or Select mode picks files to merge. |
 | `app/markups.js` | The markups list: per open PDF, summaries read from the edit worker a few dozen pages at a time, only while the list is showing; after an edit only the pages that changed are read again. |
 | `app/pages.js` | The Pages panel: virtualized thumbnails (rendered by the render workers only when the page view is idle, straight from the page), the current-page highlight, page names, selection, drag (grip, or press and hold) to reorder or onto another open PDF to copy. It follows the PDF in use and keeps each open PDF's thumbnails. |
+| `app/ocr.js` | Text recognition with Tesseract.js (bundled in `app/vendor/tesseract/`: the SIMD build of the LSTM engine and the English `best_int` model, so it works offline): one recognizer in its own worker, started on first use and stopped after a minute idle; words with their boxes and baselines. Recognized pages get the words as invisible text (render mode 3, Helvetica, each word stretched to its box, a line's words sharing one size and joined by spaces) through a page change, so it's one undo step. |
 | `app/inkgeom.js` | Pressure strokes: width from pen pressure and the stroke's outline, shared by the viewer and the engine. |
 | `electron/updater.js` | Automatic updates: reads `downloads/latest.json` from this repository, downloads the installer zip and checks its SHA-256, takes the app (`files/app.asar`) out of it (or, for a new Electron runtime, runs the installer), and swaps `resources\app.asar` with a small PowerShell helper once the app has closed. The helper is started through a short-lived PowerShell (`Start-Process`), so it isn't tied to the app; the app closes only after the helper has written `started <token>` to `update.log` (in the app's data folder), every step is logged there, and the next start reports whether the update took (`update-pending.json`). |
 | `electron/fontindex.js` | Finds the installed font file matching a PDF font name, for retyping text in the same font. |
@@ -479,7 +493,7 @@ npm start                               # run the desktop app
 npm run dev                             # or run the UI in a browser at http://localhost:5180/?folder=C:/path/to/pdfs
 ```
 
-`npm install` copies the MuPDF WebAssembly build into `app/vendor/mupdf/` (see `tools/vendor-mupdf.js`). Run `node tools/vendor-mupdf.js` again after you update `mupdf`. To regenerate the icons, run `node tools/gen-icons.js` and `python3 tools/make-icon.py electron`.
+`npm install` copies the MuPDF WebAssembly build into `app/vendor/mupdf/` (see `tools/vendor-mupdf.js`) and the OCR engine and English model into `app/vendor/tesseract/` (see `tools/vendor-ocr.js`). Run them again after you update `mupdf` or `tesseract.js`. To regenerate the icons, run `node tools/gen-icons.js` and `python3 tools/make-icon.py electron`.
 
 ### Build the Windows app
 
@@ -519,4 +533,4 @@ tests/run.sh measure    # one test
 
 ## Licenses
 
-MuPDF is AGPL-3.0 (Artifex), and this source tree is the corresponding source for the build. Electron and Chromium are MIT/BSD, and the Lucide icons are ISC.
+MuPDF is AGPL-3.0 (Artifex), and this source tree is the corresponding source for the build. Electron and Chromium are MIT/BSD, the Lucide icons are ISC, and Tesseract, Tesseract.js and the English model are Apache-2.0.

@@ -176,6 +176,23 @@ SIDE BY SIDE: UP TO FOUR PANES AT ONCE
   resize them. In portrait they stack. The same panes open again next
   time.
 
+BACK TO YOUR PREVIOUS VIEW
+  Backspace, the back button on your mouse, Alt+Left or the arrow in
+  the toolbar go back to where you were before a jump (a page from the
+  Pages panel or Go to, a search result, a markup from the list) or a
+  long scroll or big zoom. Shift+Backspace, the mouse's forward button or
+  Alt+Right go forward again. Backspace no longer deletes markups or
+  pages; use the Delete key.
+
+READ TEXT FROM SCANS AND PICTURES (OCR, O)
+  Read text in the toolbar (or the O key): drag a box over text, or a
+  picture of text, to read it; correct it and Copy it. More (...) >
+  Recognize text (OCR) reads whole pages (this one, the selected ones or
+  all) and puts the words over them as invisible text, so you can search,
+  select and copy them; Ctrl+Z takes it off, Save keeps it. More (...) >
+  Read text from a picture file reads a PNG or JPG. Works offline, in
+  English. Check the text before you rely on it.
+
 MERGE PDFS
   In the file list, Ctrl+click the PDFs you want (Shift+click for a
   range), right-click one of them > "Merge N PDFs...". Or right-click a

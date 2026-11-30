@@ -83,13 +83,13 @@ const pdfText = (f) => execFileSync('pdftotext', ['-f', '1', '-l', '1', f, '-'])
   const inkGone = (await count('Ink')) === 0;
   await page.keyboard.press('Control+z'); await page.waitForTimeout(250);
   const hlK = await pick((h0[0] + h1[0]) / 2, h0[1]);
-  await page.keyboard.press('Backspace'); await page.waitForTimeout(150);
+  await page.keyboard.press('Delete'); await page.waitForTimeout(150); // (Backspace goes back a view since 1.13)
   const hlGone = (await count('Highlight')) === 0;
   await page.keyboard.press('Control+z'); await page.waitForTimeout(250);
   const boxK = await pick(bx0[0] + 1, (bx0[1] + bx1[1]) / 2 - 15);
   const txK = await pick(bx0[0] + 30, bx0[1] + 16);
   await H.pen([[1350, 850], [1350, 850]]); await page.waitForTimeout(100);
-  console.log('select picks: pen', inkK, '(Delete removes', inkGone + ') · highlight', hlK, '(Backspace removes', hlGone + ') · box', boxK, '· text', txK,
+  console.log('select picks: pen', inkK, '(Delete removes', inkGone + ') · highlight', hlK, '(Delete removes', hlGone + ') · box', boxK, '· text', txK,
     '| counts after undo:', await count('Ink'), await count('Highlight'));
 
   // ---- 3. Signatures can be deleted: from the Signature tool's adjust bar, and with the Select tool

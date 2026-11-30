@@ -2,6 +2,13 @@
 
 The first lines under each version are shown in the app's update window.
 
+## 1.13.0
+
+- Back to your previous view: Backspace, the mouse's back button, Alt+Left or the new arrow in the toolbar return to where you were before a jump or a long scroll; Shift+Backspace or the forward button go forward again. Backspace no longer deletes markups or pages (the Delete key does).
+- Read text (OCR): drag a box over text in a scan or picture to read it and copy it.
+- Recognize text (OCR) makes scanned pages searchable: the words are added as invisible text you can search, select and copy, and saved with the PDF.
+- Read the text in a picture file. OCR works offline, in English.
+
 ## 1.12.0
 
 - Tabs: opening a PDF adds a tab, so the one you were working on stays open. Tap a tab (or Ctrl+Tab) to switch; each keeps its page, zoom, undo and unsaved changes.

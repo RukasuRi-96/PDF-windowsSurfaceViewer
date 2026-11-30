@@ -29,6 +29,12 @@ const MM = 72 / 25.4;
   await page.click('text=Quarterly summary');
   await page.waitForFunction(() => window.__inkleaf?.viewer.doc?.states.get(0)?.base, null, { timeout: 15000 });
   console.log('has host.copyText:', await page.evaluate(() => typeof window.inkleaf.copyText));
+  // OCR from the app's own files (app://): the title of the page read back.
+  const tOcr = Date.now();
+  await page.evaluate(() => window.__inkleaf.ocrArea(window.__inkleaf.active, { page: 0, rect: [50, 40, 400, 90] }));
+  await page.waitForSelector('.dialog textarea.ocr-text', { timeout: 30000 });
+  console.log('OCR in the desktop app:', JSON.stringify(await page.inputValue('.dialog textarea.ocr-text')), Date.now() - tOcr < 15000 ? '< 15 s' : (Date.now() - tOcr) + ' ms');
+  await page.click('.dialog .btn:has-text("Close")');
   await page.keyboard.press('v');
   await page.waitForTimeout(300);
   await page.keyboard.press('Control+a');

@@ -27,6 +27,7 @@
         <button class="btn icon-btn tool" data-tool="eraser" data-rb="tool.eraser" title="Eraser (E)"></button>
         <button class="btn icon-btn tool" data-tool="lasso" data-rb="tool.lasso" title="Lasso select: draw round markups (or over them) to select them, then move, resize, copy or delete them. The pen's side button does it with any tool."></button>
         <button class="btn icon-btn tool" data-tool="snip" data-rb="tool.snip" title="Snip (C): drag a box, or draw around something, to copy it as a picture; then tap where it should go (or Ctrl+V)"></button>
+        <button class="btn icon-btn tool" data-tool="ocr" data-rb="tool.ocr" title="Read text (OCR): drag a box over text, or over a picture of text, to read it and copy it"></button>
         <button class="btn icon-btn tool" data-tool="content" data-rb="tool.content" title="Edit content (X): drag a box to erase an area of the page; tap a line of text to retype it in the same font"></button>
         <button class="btn icon-btn tool" data-tool="measure" data-rb="tool.measure" title="Measure distance, path length and area (R)"></button>
       </div>
@@ -38,6 +39,8 @@
       <button class="btn icon-btn" id="btn-paste" data-rb="paste" title="Paste (Ctrl+V)"></button>
     </div>
     <div class="tb-group tb-right">
+      <button class="btn icon-btn" id="btn-back" data-rb="back" title="Back to the previous view (Backspace, the mouse's back button)" disabled></button>
+      <button class="btn icon-btn" id="btn-forward" data-rb="forward" title="Forward to the next view (Shift+Backspace, the mouse's forward button)" disabled></button>
       <button class="btn icon-btn" id="btn-search" data-rb="search" title="Search in this PDF (Ctrl+F)"></button>
       <div class="zoom">
         <button class="btn icon-btn" id="btn-zoomout" data-rb="zoomout" title="Zoom out (Ctrl+-)"></button>

@@ -164,7 +164,9 @@ export class Engine {
   pageOp(op) { return this._edit(() => this.edit.call("pages", { op })).then((r) => this._structure(r)); }
   restore(bytes) { return this._edit(() => this.edit.call("restore", { bytes }, [bytes.buffer])).then((r) => this._structure(r)); }
   // An area of a page as a PNG ({ png, w, h }), markups included.
-  snip(page, rect, res) { return this._edit(() => this.edit.call("snip", { page, rect, res })); }
+  snip(page, rect, res, annots = true) { return this._edit(() => this.edit.call("snip", { page, rect, res, annots })); }
+  // How much text page i has already (letters and digits).
+  textCount(page) { return this._edit(() => this.edit.call("textCount", { page })); }
   // Search (a chunk of pages at a time): { pages: [{ page, hits }], next }.
   find(needle, from) { return this.edit.call("search", { needle, from }); }
   // Markups on pages from..to-1 (after any edits still being made).

@@ -1,7 +1,7 @@
 {
   "name": "eagles-pdf-viewer",
   "productName": "Eagles PDF viewer",
-  "version": "1.12.0",
+  "version": "1.13.0",
   "description": "Fast touch & pen PDF reader and annotator",
   "main": "electron/main.js",
   "private": true,
@@ -9,10 +9,12 @@
     "start": "electron .",
     "dev": "node tools/devserver.js",
     "build:win": "node tools/build-win.js",
-    "postinstall": "node tools/vendor-mupdf.js"
+    "postinstall": "node tools/vendor-mupdf.js && node tools/vendor-ocr.js"
   },
   "dependencies": {
-    "mupdf": "1.28.1"
+    "@tesseract.js-data/eng": "1.0.0",
+    "mupdf": "1.28.1",
+    "tesseract.js": "7.0.0"
   },
   "devDependencies": {
     "@electron/packager": "20.3.0",

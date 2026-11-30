@@ -7,6 +7,7 @@ import { MarkupsPanel } from "./markups.js";
 import { icon } from "./icons.js";
 import { Keymap, comboFromEvent, formatCombo } from "./shortcuts.js";
 import { loadSignatureImage, analyzeSignature, removeBackground, signaturePng, fromDataUrl, imageMime, IMAGE_EXT } from "./sigproc.js";
+import { recognize, stopOcr } from "./ocr.js";
 import { UNITS, METRIC_RATIOS, IMPERIAL_SCALES, DEFAULT_SCALE, ratioScale, imperialScale, calibratedScale, fmtLength, ratioOf, sameScale } from "./measure.js";
 
 const $ = (s) => document.querySelector(s);
@@ -252,6 +253,7 @@ function paneCallbacks(P) {
     onPage(i, n) {
       updatePaneHead(P);
       rememberView(P);
+      noteView(P);
       if (!on()) return;
       pagesPanel.setCurrent(i);
       showPagePill(i, n);
@@ -260,6 +262,7 @@ function paneCallbacks(P) {
     },
     onZoom(scale) {
       rememberView(P);
+      noteView(P);
       if (on()) $("#zoom-label").textContent = Math.round((scale * 72 / 96) * 100) + "%";
     },
     onMeasure: (st) => { if (on()) updateMeasureBar(st); },
@@ -297,6 +300,8 @@ function paneCallbacks(P) {
     onHold: (h) => { activate(P); pageHoldMenu(P, h); },
     // Snip tool: a tap puts the copied picture there.
     onSnipTap: (page, p) => { activate(P); paste({ at: { page, p }, picture: true }); },
+    // Read text (OCR) tool: the text in the box drawn.
+    onOcrArea: (s) => { activate(P); ocrArea(P, s); },
     // Markups on page i changed (for the markups list).
     onMarks: (i) => {
       (P.markPages ||= new Set()).add(i);
@@ -341,6 +346,7 @@ function syncActive() {
   if (viewer.doc) showPagePill(viewer.currentPage(), viewer.pageCount);
   updateMeasureBar();
   updateStyleButton();
+  updateNavButtons();
   sidebar.setCurrent(state.path);
   if (state.path) cfg.lastFile = state.path;
   appEl.classList.toggle("no-doc", !state.path && panes.length === 1);
@@ -747,7 +753,7 @@ function redo() {
 }
 
 const pagesPanel = new PagesPanel($("#pages"), engine, {
-  onGo: (i) => viewer.goToPage(i),
+  onGo: (i) => { markJump(); viewer.goToPage(i); },
   onDelete: (list) => deletePages(list),
   onMove: (order, moved) => movePages(order, moved),
   onMenu: (i, x, y) => pageMenu({ x, y }),
@@ -768,7 +774,7 @@ const pagesPanel = new PagesPanel($("#pages"), engine, {
 
 const markupsPanel = new MarkupsPanel($("#marks"), {
   load: (key, from, to) => { const P = panes.find((Q) => Q.id === key); return P && P.viewer.doc ? P.engine.markList(from, to) : Promise.resolve([]); },
-  onPick: (it) => { viewer.revealMark(it.page, it.id); },
+  onPick: (it) => { markJump(); viewer.revealMark(it.page, it.id); },
   pageLabel: (i) => { const name = viewer.doc?.pages[i]?.name; return name ? `Page ${i + 1} · ${name}` : `Page ${i + 1}`; },
 });
 const sidebar = new Sidebar($("#sidebar"), {
@@ -795,6 +801,8 @@ setIcon("#btn-more", "more");
 setIcon("#btn-touch", "touch");
 setIcon("#btn-paste", "clipboard");
 setIcon("#btn-search", "search");
+setIcon("#btn-back", "back");
+setIcon("#btn-forward", "forward");
 setIcon("#btn-side", "columns");
 setIcon("#btn-full", "maximize");
 setIcon("#btn-marks", "stickyNote");
@@ -805,7 +813,8 @@ setIcon("#find-list", "list");
 setIcon("#find-close", "x");
 document.querySelector("#rpanel .rp-close").innerHTML = icon("x");
 $("#empty-open").innerHTML = icon("folderOpen") + " Open folder";
-const TOOL_ICONS = { select: "select", hand: "hand", highlight: "highlighter", pen: "pen", box: "square", eraser: "eraser", measure: "ruler", sign: "signature", content: "replaceText", snip: "scissors", lasso: "lasso" };
+const TOOL_ICONS = { select: "select", hand: "hand", highlight: "highlighter", pen: "pen", box: "square", eraser: "eraser", measure: "ruler", sign: "signature", content: "replaceText", snip: "scissors", lasso: "lasso", ocr: "scanText" };
+const OCR_HINT = "Drag a box over text (or a picture of text) to read it · ⋯ → Recognize text (OCR) makes whole pages searchable";
 const LASSO_HINT = "Draw round markups, or over them, to select them · then drag to move, corners to resize";
 const SNIP_HINT = "Drag a box, or draw around something, to copy it as a picture · then tap where it should go";
 function updateToolIcons() {
@@ -916,6 +925,7 @@ $("#tools").addEventListener("click", (e) => {
   if (t === "box" && e.target.closest("[data-caret]")) { if (cfg.tool !== "box") setTool("box"); openStylePopover(); return; }
   if (t === "content") { setTool("content"); toast(CONTENT_HINT); return; }
   if (t === "snip") { setTool("snip"); toast(SNIP_HINT); return; }
+  if (t === "ocr") { setTool("ocr"); toast(OCR_HINT); return; }
   if (t === "lasso") { setTool("lasso"); toast(LASSO_HINT); return; }
   if (t === cfg.tool && cfg.tool === "measure") openMeasurePopover();
   else if (t === cfg.tool && cfg.styles[cfg.tool]) openStylePopover();
@@ -961,6 +971,8 @@ $("#btn-more").onclick = (e) => showMenu(e.currentTarget, [
   { label: "Embed markups…", icon: "layers", key: keyOf("file.embed"), run: () => embedMarkups(), disabled: !state.path },
   "-",
   { label: "Search in this PDF…", icon: "search", key: keyOf("find.open"), run: () => openFind(), disabled: !state.path },
+  { label: "Recognize text (OCR)…", icon: "scanText", key: keyOf("pages.ocr"), run: () => ocrPagesDialog(), disabled: !state.path || !!ocrJob },
+  { label: "Read text from a picture file…", icon: "scanText", key: keyOf("file.ocrPicture"), run: () => ocrPictureFile() },
   { label: "Markups: list every markup", icon: "stickyNote", key: keyOf("panel.marks"), run: () => toggleMarks(true) },
   { label: cfg.pagesOpen && cfg.panelTab === "pages" ? "Hide pages" : "Pages: delete, add, move, rotate", icon: "pages", key: keyOf("pages.panel"), run: () => togglePages() },
   { label: "Add a blank page…", icon: "filePlus", key: keyOf("pages.blank"), run: () => blankPageDialog(), disabled: !state.path },
@@ -1141,7 +1153,7 @@ function dialog({ title, message = "", html = "", input = null, buttons, collect
     }
     const onKey = (e) => {
       if (e.key === "Escape") { e.stopPropagation(); done(inp ? null : "cancel"); }
-      else if (e.key === "Enter" && e.target.tagName !== "SELECT") { e.stopPropagation(); e.preventDefault(); const p = buttons.find((b) => b.primary); done(inp ? inp.value : p ? p.id : "cancel"); }
+      else if (e.key === "Enter" && e.target.tagName !== "SELECT" && e.target.tagName !== "TEXTAREA") { e.stopPropagation(); e.preventDefault(); const p = buttons.find((b) => b.primary); done(inp ? inp.value : p ? p.id : "cancel"); }
     };
     document.addEventListener("keydown", onKey, true);
     modal.appendChild(d);
@@ -1663,6 +1675,85 @@ function storeView(P) {
   saveCfg();
 }
 
+// ------------------------------------------------------------------ previous view
+// Back (Backspace, the mouse's back button, Alt+Left, or the toolbar's
+// arrow) returns to where you were before you jumped or moved far: a page
+// picked in the Pages panel or with Go to, a search result, a markup from the
+// list, Home / End, or a big scroll, pan or zoom. Forward (the mouse's forward
+// button, Alt+Right, Shift+Backspace) goes the other way. Each tab keeps its
+// own; small moves while reading don't count.
+const VIEW_SETTLE_MS = 600, VIEW_MAX = 60;
+const vhOf = (P) => (P.vh ||= { back: [], fwd: [], at: null, jump: false, timer: 0 });
+
+// How far apart two views are: "far" (a new place, worth coming back to),
+// "moved" (somewhere else: enough after a jump) or "same".
+function viewGap(P, a, b) {
+  const A = P.viewer.viewSpot(a), B = P.viewer.viewSpot(b);
+  if (!A || !B) return "same";
+  const zr = Math.max(A.scale, B.scale) / Math.min(A.scale, B.scale);
+  const d = Math.hypot(A.x - B.x, A.y - B.y), size = Math.max(B.w, B.h);
+  if (zr > 1.3 || d > size * 1.25) return "far";
+  if (zr > 1.05 || d > size * 0.25) return "moved";
+  return "same";
+}
+
+// The view has come to rest. If that's far from where it last rested (or
+// a jump took it elsewhere), that place is kept to come back to.
+function settleView(P) {
+  const h = vhOf(P);
+  clearTimeout(h.timer);
+  h.timer = 0;
+  const cur = P.viewer.viewState();
+  if (!cur) return;
+  const gap = h.at ? viewGap(P, h.at, cur) : "same";
+  if (gap === "far" || (h.jump && gap !== "same")) {
+    h.back.push(h.at);
+    if (h.back.length > VIEW_MAX) h.back.shift();
+    h.fwd = [];
+  }
+  h.jump = false;
+  h.at = cur;
+  if (P === active) updateNavButtons();
+}
+function noteView(P) {
+  const h = vhOf(P);
+  clearTimeout(h.timer);
+  h.timer = setTimeout(() => settleView(P), VIEW_SETTLE_MS);
+  if (P === active) updateNavButtons();
+}
+// Just before a jump: where you are now is kept, even for a short jump.
+function markJump(P = active) {
+  if (!P?.viewer.doc) return;
+  settleView(P);
+  vhOf(P).jump = true;
+}
+// Back (dir -1) or forward (+1).
+function stepView(dir, P = active) {
+  if (!P?.viewer.doc) return;
+  settleView(P);
+  const h = vhOf(P), from = dir < 0 ? h.back : h.fwd, to = dir < 0 ? h.fwd : h.back;
+  if (!from.length) { toast(dir < 0 ? "No earlier view to go back to" : "No later view to go forward to"); return; }
+  const v = from.pop();
+  to.push(h.at);
+  P.viewer.applyView(v);
+  h.at = P.viewer.viewState();
+  clearTimeout(h.timer);
+  h.timer = 0;
+  updateNavButtons();
+}
+// A new document in the tab, or its pages changed: the old views don't apply.
+function resetViews(P) {
+  const h = vhOf(P);
+  clearTimeout(h.timer);
+  Object.assign(h, { back: [], fwd: [], at: P.viewer.viewState(), jump: false, timer: 0 });
+  if (P === active) updateNavButtons();
+}
+function updateNavButtons() {
+  const h = active && vhOf(active);
+  $("#btn-back").disabled = !(h && (h.back.length || h.timer));
+  $("#btn-forward").disabled = !(h && h.fwd.length);
+}
+
 async function confirmDiscard(P = active) {
   const { viewer, state } = P;
   viewer.commitEdits();
@@ -1735,6 +1826,7 @@ async function openIn(P, path, { force = false } = {}) {
     if (!res.pages.length) throw new Error("this PDF has no pages");
     viewer.open(gen, res.pages, cfg.files[path]);
     viewer.setTool(cfg.tool);
+    resetViews(P);
     docHist.undo = []; docHist.redo = [];
     updatePaneHead(P);
     P.find = null;
@@ -1890,6 +1982,7 @@ async function changePages(op, { focus, select, done } = {}, P = active) {
     if (docHist.undo.length > 20) docHist.undo.shift();
     docHist.redo = [];
     showNewPages(P, r.pages, focus ?? keep.page, keep, select);
+    resetViews(P);
     if (done) toast(done);
     return true;
   } catch (err) {
@@ -1913,6 +2006,7 @@ async function restoreDoc(P, from, to, msg) {
     if (!r) { from.push(item); return; }
     to.push({ bytes: r.before });
     showNewPages(P, r.pages, keep.page, keep);
+    resetViews(P);
     toast(msg);
   } catch (err) {
     from.push(item);
@@ -1977,6 +2071,8 @@ function pageMenu(at) {
     { label: "Insert blank page…", icon: "filePlus", key: keyOf("pages.blank"), run: () => blankPageDialog(last + 1) },
     { label: "Insert pages from another PDF…", icon: "openFile", key: keyOf("pages.insert"), run: () => insertPagesDialog(null, last + 1) },
     { label: n > 1 ? `Duplicate ${n} pages` : "Duplicate page", icon: "duplicate", run: () => duplicatePages(list) },
+    "-",
+    { label: n > 1 ? `Recognize text on ${n} pages (OCR)…` : "Recognize text (OCR)…", icon: "scanText", key: keyOf("pages.ocr"), run: () => (n > 1 ? runOcrPages(active, list.slice().sort((a, b) => a - b)) : ocrPagesDialog(active, "this")), disabled: !!ocrJob },
     "-",
     { label: "Rotate right", icon: "rotateCw", key: keyOf("pages.rotateRight"), run: () => rotatePages(list, 90) },
     { label: "Rotate left", icon: "rotateCcw", key: keyOf("pages.rotateLeft"), run: () => rotatePages(list, -90) },
@@ -2091,6 +2187,147 @@ async function insertPagesDialog(path, at = pagesPanel.insertAt()) {
 let clip = null; // { id, png, w, h } (w, h in points)
 let markClip = null; // markups copied: { id, items, box }
 let lastCopied = null; // "marks" or "picture": what Paste uses when the clipboard can't tell
+
+// ------------------------------------------------------------------ OCR
+// Read text from pictures (Tesseract, offline, English). The Read text tool
+// reads a box drawn over a page; ⋯ → Recognize text (OCR) reads whole pages
+// (scans, drawings saved as pictures) and puts the words over them as
+// invisible text, so they can be searched, selected and copied, and are
+// saved with the PDF; one Ctrl+Z takes it off again. A picture file can be
+// read too.
+let ocrStatusEl = null;
+function showOcrStatus(text, onCancel = null) {
+  if (!text) { ocrStatusEl?.remove(); ocrStatusEl = null; return; }
+  if (!ocrStatusEl) {
+    ocrStatusEl = document.createElement("div");
+    ocrStatusEl.className = "toast upd-status ocr-status";
+    ocrStatusEl.innerHTML = icon("scanText") + "<span></span><button class='btn' hidden>Cancel</button>";
+    $("#toasts").appendChild(ocrStatusEl);
+  }
+  ocrStatusEl.querySelector("span").textContent = text;
+  const b = ocrStatusEl.querySelector("button");
+  b.hidden = !onCancel;
+  b.onclick = onCancel;
+}
+
+// A good resolution for reading an area of w × h points: small text is
+// enlarged, big areas are kept to about 16 million pixels.
+function ocrRes(w, h, base = 2400, maxPx = 16e6) {
+  let res = Math.min(800 / 72, Math.max(300 / 72, base / Math.max(w, h, 1)));
+  if (w * h * res * res > maxPx) res = Math.sqrt(maxPx / (w * h));
+  return res;
+}
+
+async function ocrArea(P, s) {
+  const { engine, state } = P, gen = state.gen;
+  const w = s.rect[2] - s.rect[0], h = s.rect[3] - s.rect[1];
+  showOcrStatus("Reading the text…");
+  try {
+    const shot = await engine.snip(s.page, s.rect, ocrRes(w, h));
+    if (!shot || gen !== state.gen) return;
+    const r = await recognize(new Blob([shot.png], { type: "image/png" }), { onProgress: (f) => showOcrStatus(`Reading the text… ${Math.round(f * 100)}%`) });
+    showOcrStatus(null);
+    ocrResultDialog(r.text, "Text in the area");
+  } catch (err) {
+    showOcrStatus(null);
+    toast("Couldn't read the text: " + err.message, "error");
+  }
+}
+
+async function ocrPictureFile() {
+  const [p] = (await host.pickImages()) || [];
+  if (!p) return;
+  showOcrStatus("Reading the text…");
+  try {
+    const blob = await (await fetch(host.fileUrl(p))).blob();
+    const r = await recognize(blob, { onProgress: (f) => showOcrStatus(`Reading the text… ${Math.round(f * 100)}%`) });
+    showOcrStatus(null);
+    ocrResultDialog(r.text, `Text in “${baseName(p)}”`);
+  } catch (err) {
+    showOcrStatus(null);
+    toast("Couldn't read the picture: " + err.message, "error");
+  }
+}
+
+// The text read, to check, edit and copy.
+async function ocrResultDialog(text, title) {
+  if (!text.trim()) { toast("No text found there. Try a bigger area, or zoom in first if the text is very small.", "error"); return; }
+  const r = await dialog({
+    title,
+    html: `<textarea class="ocr-text" spellcheck="false"></textarea><p class="hint">Read by OCR: check it before you use it. You can correct it here first.</p>`,
+    wide: true,
+    onMount: (d) => { const ta = d.querySelector("textarea"); ta.value = text; ta.rows = Math.min(16, Math.max(4, text.split("\n").length + 1)); ta.focus(); ta.select(); },
+    buttons: [{ id: "close", label: "Close" }, { id: "copy", label: "Copy", primary: true }],
+    collect: (d) => d.querySelector("textarea").value,
+  });
+  if (r.id === "copy") { await copyText(r.data); toast("Text copied"); }
+}
+
+// Which pages to read, then read them.
+async function ocrPagesDialog(P = active, which = null) {
+  if (!P?.state.path || !P.viewer.doc) return;
+  const v = P.viewer, n = v.pageCount, cur = v.currentPage();
+  const sel = P === active && panelIs("pages") ? pagesPanel.selected() : [];
+  const opts = [["this", `This page (${cur + 1})`], sel.length > 1 && ["sel", `The ${sel.length} selected pages`], n > 1 && ["all", `All ${n} pages`]].filter(Boolean);
+  const pick = which && opts.some(([k]) => k === which) ? which : opts[0][0];
+  const r = await dialog({
+    title: "Recognize text (OCR)",
+    html: `<p>Reads the text in the page pictures (scans, drawings saved as pictures) and puts it over them, invisible, so you can search it, select it and copy it. It's saved with the PDF; Ctrl+Z takes it off again.</p>` +
+      `<div class="radios">${opts.map(([k, l]) => `<label><input type="radio" name="ocr-which" value="${k}"${k === pick ? " checked" : ""}> ${l}</label>`).join("")}</div>` +
+      `<label class="pop-check"><input type="checkbox" id="ocr-skip" checked> Skip pages that already have text</label>` +
+      `<p class="hint">English. A page takes a few seconds; big drawings longer. You can keep working meanwhile.</p>`,
+    buttons: [{ id: "cancel", label: "Cancel" }, { id: "go", label: "Recognize", primary: true }],
+    collect: (d) => ({ which: d.querySelector("input[name=ocr-which]:checked")?.value, skip: d.querySelector("#ocr-skip").checked }),
+  });
+  if (r.id !== "go") return;
+  const list = r.data.which === "all" ? range(0, n) : r.data.which === "sel" ? sel.slice().sort((a, b) => a - b) : [cur];
+  runOcrPages(P, list, r.data.skip);
+}
+
+let ocrJob = null;
+async function runOcrPages(P, list, skip = true) {
+  if (ocrJob) { toast("Text is already being recognized: wait for it, or cancel it first", "error"); return; }
+  const { engine, state, viewer } = P, gen = state.gen;
+  const job = (ocrJob = { cancelled: false });
+  let stop;
+  const stopped = new Promise((_, rej) => { stop = () => rej(new Error("cancelled")); });
+  stopped.catch(() => {});
+  const cancel = () => { job.cancelled = true; stop(); stopOcr(); };
+  const out = [];
+  let read = 0, skipped = 0, words = 0;
+  const status = (k, f) => showOcrStatus(`Recognizing text: page ${list[k] + 1}${list.length > 1 ? ` (${k + 1} of ${list.length})` : ""} · ${Math.round(((k + f) / list.length) * 100)}%`, cancel);
+  try {
+    for (let k = 0; k < list.length && !job.cancelled; k++) {
+      if (gen !== state.gen || !panes.includes(P)) { job.cancelled = true; break; }
+      const i = list[k];
+      status(k, 0);
+      if (skip && (await engine.textCount(i)) >= 20) { skipped++; continue; }
+      const pg = viewer.doc.pages[i], rect = [pg.x0, pg.y0, pg.x1, pg.y1];
+      const res = ocrRes(pg.w, pg.h, 300 / 72 * Math.max(pg.w, pg.h), 24e6);
+      const shot = await engine.snip(i, rect, res, false);
+      if (job.cancelled || gen !== state.gen) break;
+      const r = await Promise.race([recognize(new Blob([shot.png], { type: "image/png" }), { onProgress: (f) => status(k, f) }), stopped]);
+      // image pixels → page points (the picture starts at the pixel the page does)
+      const ox = Math.floor(rect[0] * res) / res, oy = Math.floor(rect[1] * res) / res;
+      const ws = r.words.filter((w) => w.conf >= 35).map((w) => [w.text, ox + w.box[0] / res, oy + w.box[1] / res, ox + w.box[2] / res, oy + w.box[3] / res, oy + w.base / res, w.line]);
+      read++;
+      if (ws.length) { out.push({ page: i, words: ws }); words += ws.length; }
+    }
+  } catch (err) {
+    if (!job.cancelled) toast("Couldn't recognize the text: " + err.message, "error");
+  } finally {
+    showOcrStatus(null);
+    ocrJob = null;
+  }
+  if (gen !== state.gen || !panes.includes(P)) { if (out.length) toast("The pages changed while their text was being read: nothing was added. Please try again.", "error"); return; }
+  const stoppedNote = job.cancelled ? "Stopped. " : "";
+  if (!out.length) {
+    toast(stoppedNote + (skipped && !read ? (skipped === 1 ? "That page already has text." : `Those ${skipped} pages already have text.`) : "No text found."));
+    return;
+  }
+  const skippedNote = skipped ? ` (${pageWord(skipped)} skipped: they already have text)` : "";
+  await changePages({ kind: "ocrText", pages: out }, { done: `${stoppedNote}Text added on ${pageWord(out.length)}${skippedNote}: you can search it, select it and copy it. Save to keep it.` }, P);
+}
 
 async function snipFrom(eng, s) {
   const w = s.rect[2] - s.rect[0], h = s.rect[3] - s.rect[1];
@@ -2228,6 +2465,7 @@ function pageHoldMenu(P, h) {
   showMenu({ x: h.x - 20, y: h.y + 14 }, [
     { label: lastCopied === "marks" && markClip ? `Paste ${plural(markClip.items.length, "markup")} here` : "Paste picture here", icon: "clipboard", key: keyOf("edit.paste"), run: () => paste({ at, center: !at }) },
     { label: "Snip: copy part of a page", icon: "scissors", key: keyOf("tool.snip"), run: () => { setTool("snip"); toast(SNIP_HINT); } },
+    { label: "Read text (OCR): drag a box over it", icon: "scanText", key: keyOf("tool.ocr"), run: () => { setTool("ocr"); toast(OCR_HINT); } },
     { label: "Lasso: select markups", icon: "lasso", key: keyOf("tool.lasso"), run: () => { setTool("lasso"); toast(LASSO_HINT); } },
     { label: "Select all markups on this page", key: keyOf("edit.selectMarks"), run: () => selectAllMarks(h.page ?? undefined) },
     v.hasSelection && { label: "Copy selected text", icon: "copy", key: keyOf("edit.copy"), run: () => copyText(v.sel.text) },
@@ -2336,7 +2574,7 @@ function showFindSoon(P) {
 function showFind(P, go = false) {
   const F = P.find, cur = F && F.cur >= 0 ? F.hits[F.cur] : null;
   P.viewer.setFindHits(F ? F.byPage : null, cur ? { page: cur.page, k: cur.k } : null);
-  if (go && cur) P.viewer.revealRect(cur.page, cur.rect);
+  if (go && cur) { markJump(P); P.viewer.revealRect(cur.page, cur.rect); }
   if (P === active) { updateFindUI(); renderFindList(); }
 }
 function findStep(dir) {
@@ -2524,9 +2762,9 @@ async function reportUpdateResult() {
 // groups never run into each other; at the very smallest the tools scroll.
 const RIBBON = [
   ["Window", [["sidebar", "File list button", true], ["title", "File name", true]]],
-  ["Tools", [["tool.select", "Select", true], ["tool.hand", "Pan", true], ["tool.highlight", "Highlight", true], ["tool.pen", "Pen", true], ["tool.box", "Shapes", true], ["tool.sign", "Signature", true], ["tool.eraser", "Eraser", true], ["tool.lasso", "Lasso select", true], ["tool.snip", "Snip", true], ["tool.content", "Edit content", true], ["tool.measure", "Measure", true]]],
+  ["Tools", [["tool.select", "Select", true], ["tool.hand", "Pan", true], ["tool.highlight", "Highlight", true], ["tool.pen", "Pen", true], ["tool.box", "Shapes", true], ["tool.sign", "Signature", true], ["tool.eraser", "Eraser", true], ["tool.lasso", "Lasso select", true], ["tool.snip", "Snip", true], ["tool.ocr", "Read text (OCR)", true], ["tool.content", "Edit content", true], ["tool.measure", "Measure", true]]],
   ["Edit", [["style", "Colour and size", true], ["touch", "Finger draws", true], ["undo", "Undo", true], ["redo", "Redo", true], ["paste", "Paste", false]]],
-  ["View", [["search", "Search", true], ["zoomout", "Zoom out", true], ["zoom", "Zoom level", true], ["zoomin", "Zoom in", true], ["fitw", "Fit width", true], ["fitp", "Fit page", true], ["side", "Open side by side", false], ["fullscreen", "Full screen", false]]],
+  ["View", [["back", "Previous view (back)", true], ["forward", "Next view (forward)", false], ["search", "Search", true], ["zoomout", "Zoom out", true], ["zoom", "Zoom level", true], ["zoomin", "Zoom in", true], ["fitw", "Fit width", true], ["fitp", "Fit page", true], ["side", "Open side by side", false], ["fullscreen", "Full screen", false]]],
   ["Panels and saving", [["pages", "Pages panel", true], ["marks", "Markups list", true], ["autosave", "Autosave on / off", false], ["save", "Save", true]]],
 ];
 const RB_DEFAULT = new Map(RIBBON.flatMap(([, items]) => items.map(([id, , on]) => [id, on])));
@@ -2898,7 +3136,7 @@ pagePill.onclick = () => {
       if (target < 0) target = P.findIndex((p) => (p.name || "").toLowerCase().includes(low));
     }
     showPagePill(viewer.currentPage(), n);
-    if (go && target >= 0) viewer.goToPage(target);
+    if (go && target >= 0) { markJump(); viewer.goToPage(target); }
     else if (go && t) toast(`No page “${t}”`, "error");
   };
   inp.onkeydown = (e) => { if (e.key === "Enter") finish(true); else if (e.key === "Escape") finish(false); e.stopPropagation(); };
@@ -2994,7 +3232,7 @@ const COMMANDS = [
   { id: "edit.selectMarks", group: "Edit", label: "Select all markups on the page", keys: ["Ctrl+Shift+A"], when: hasDoc, run: () => selectAllMarks() },
   { id: "edit.selectAll", group: "Edit", label: "Select all text on the page", keys: ["Ctrl+A"], when: hasDoc, run: () => { if (cfg.tool !== "select") setTool("select"); viewer.selectAllOnPage(); } },
   { id: "edit.editText", group: "Edit", label: "Edit the selected text box or callout", keys: ["Enter", "F2"], when: () => ["text", "callout"].includes(viewer.selectedShape), run: () => viewer.editSelectedText() },
-  { id: "edit.delete", group: "Edit", label: "Delete the selected markups", keys: ["Delete", "Backspace"], when: () => !!viewer.selectedShape || !!viewer.groupCount || viewer.placingExisting, run: () => (viewer.placingExisting ? viewer.finishPlacing("delete") : viewer.groupCount ? viewer.deleteGroup() : viewer.deleteSelectedShape()) },
+  { id: "edit.delete", group: "Edit", label: "Delete the selected markups", keys: ["Delete"], when: () => !!viewer.selectedShape || !!viewer.groupCount || viewer.placingExisting, run: () => (viewer.placingExisting ? viewer.finishPlacing("delete") : viewer.groupCount ? viewer.deleteGroup() : viewer.deleteSelectedShape()) },
   // Tools
   { id: "tool.select", group: "Tools", label: "Select (text and markups)", keys: ["V"], run: () => setTool("select") },
   { id: "tool.hand", group: "Tools", label: "Pan", keys: ["H"], run: () => setTool("hand") },
@@ -3006,6 +3244,9 @@ const COMMANDS = [
   { id: "tool.measure", group: "Tools", label: "Measure", keys: ["R"], run: () => setTool("measure") },
   { id: "tool.content", group: "Tools", label: "Edit content tool", keys: ["X"], run: () => setTool("content") },
   { id: "tool.snip", group: "Tools", label: "Snip: copy an area as a picture", keys: ["C"], run: () => setTool("snip") },
+  { id: "tool.ocr", group: "Tools", label: "Read text (OCR): drag a box over text to read it", keys: ["O"], run: () => { setTool("ocr"); toast(OCR_HINT); } },
+  { id: "pages.ocr", group: "Pages", label: "Recognize text (OCR) on pages…", keys: [], when: () => !!state.path, run: () => ocrPagesDialog() },
+  { id: "file.ocrPicture", group: "File", label: "Read text from a picture file (OCR)…", keys: [], run: () => ocrPictureFile() },
   { id: "tool.lasso", group: "Tools", label: "Lasso: select several markups", keys: ["L"], run: () => setTool("lasso") },
   { id: "highlight.words", group: "Tools", label: "Highlighter highlights words", keys: [], run: () => setHighlightMode("words") },
   { id: "highlight.draw", group: "Tools", label: "Highlighter draws freely", keys: [], run: () => setHighlightMode("draw") },
@@ -3049,8 +3290,10 @@ const COMMANDS = [
   { id: "nav.screenUp", group: "Navigate", label: "Up a screen", keys: ["PageUp", "Shift+Space"], repeat: true, run: () => nv().scrollBy(0, -vh() * 0.9) },
   { id: "nav.nextPage", group: "Navigate", label: "Next page", keys: [], repeat: true, run: () => nv().pageStep(1) },
   { id: "nav.prevPage", group: "Navigate", label: "Previous page", keys: [], repeat: true, run: () => nv().pageStep(-1) },
-  { id: "nav.first", group: "Navigate", label: "First page", keys: ["Home"], run: () => nv().goToPage(0) },
-  { id: "nav.last", group: "Navigate", label: "Last page", keys: ["End"], run: () => nv().goToPage(nv().pageCount - 1) },
+  { id: "nav.first", group: "Navigate", label: "First page", keys: ["Home"], run: () => { markJump(); nv().goToPage(0); } },
+  { id: "nav.last", group: "Navigate", label: "Last page", keys: ["End"], run: () => { markJump(); nv().goToPage(nv().pageCount - 1); } },
+  { id: "nav.back", group: "Navigate", label: "Previous view (back)", keys: ["Backspace", "Alt+ArrowLeft"], run: () => stepView(-1) },
+  { id: "nav.forward", group: "Navigate", label: "Next view (forward)", keys: ["Shift+Backspace", "Alt+ArrowRight"], run: () => stepView(1) },
   { id: "nav.goto", group: "Navigate", label: "Go to page…", keys: ["Ctrl+G"], when: hasDoc, run: () => pagePill.onclick() },
   // Help
   { id: "help.help", group: "Help", label: "Keyboard, touch and pen help", keys: ["F1"], typing: true, run: () => showHelp() },
@@ -3087,6 +3330,22 @@ function contextKey(e) {
   return false;
 }
 
+// The mouse's back and forward buttons (and the Back / Forward keys some
+// keyboards have): previous / next view. Windows may also send them as an app
+// command; the same press isn't counted twice.
+let navPressAt = 0;
+const navPress = (dir) => { navPressAt = Date.now(); if (modal.hidden) stepView(dir); };
+window.addEventListener("mousedown", (e) => { if (e.button === 3 || e.button === 4) e.preventDefault(); }, true);
+window.addEventListener("mouseup", (e) => { if (e.button === 3 || e.button === 4) { e.preventDefault(); navPress(e.button === 3 ? -1 : 1); } }, true);
+window.addEventListener("keydown", (e) => { if (e.key === "BrowserBack" || e.key === "BrowserForward") { e.preventDefault(); navPress(e.key === "BrowserBack" ? -1 : 1); } }, true);
+// (the app command that follows a button press the page already had is skipped)
+host.onAppCommand?.((cmd) => {
+  if (Date.now() - navPressAt < 500) return;
+  if (cmd === "browser-backward") navPress(-1); else if (cmd === "browser-forward") navPress(1);
+});
+$("#btn-back").onclick = () => stepView(-1);
+$("#btn-forward").onclick = () => stepView(1);
+
 document.addEventListener("keydown", (e) => {
   if (!modal.hidden) return;
   const typing = !!e.target.closest?.("input, textarea, select") || viewer.editing;
@@ -3116,10 +3375,13 @@ const TITLES = {
   "view.side": ["#btn-side", "Open a PDF side by side"],
   "view.fullscreen": ["#btn-full", "Full screen"],
   "tool.snip": [".tool[data-tool=snip]", "Snip: drag a box, or draw around something, to copy it as a picture; then tap where it should go (or Ctrl+V) to paste it at the same size"],
+  "tool.ocr": [".tool[data-tool=ocr]", "Read text (OCR): drag a box over text, or over a picture of text, to read it and copy it"],
   "tool.content": [".tool[data-tool=content]", "Edit content: drag a box to erase an area of the page; tap a line of text to retype it in the same font"],
   "tool.eraser": [".tool[data-tool=eraser]", "Eraser"],
   "tool.measure": [".tool[data-tool=measure]", "Measure distance, path length and area"],
   "tool.touch": ["#btn-touch", "Finger draws on/off. Off: finger pans and zooms, pen draws"],
+  "nav.back": ["#btn-back", "Back to the previous view (also the mouse's back button)"],
+  "nav.forward": ["#btn-forward", "Forward to the next view (also the mouse's forward button)"],
   "edit.undo": ["#btn-undo", "Undo"],
   "edit.redo": ["#btn-redo", "Redo"],
   "file.save": ["#btn-save", "Save"],
@@ -3352,7 +3614,7 @@ if (canUpdate && cfg.autoUpdate !== false) {
 // Expose for automated tests.
 window.__inkleaf = {
   get viewer() { return viewer; }, get engine() { return engine; }, get state() { return state; }, get active() { return active; },
-  panes, groups, get visible() { return shownPanes(); }, activate, openBeside, closePane, closeTabs, movePane, moveTab, moveTabBy, cyclePane, createGroup, sleepTab, paste, copyMarks, duplicateMarks, selectAllMarks, setAutosave,
+  panes, groups, get visible() { return shownPanes(); }, stepView, markJump, runOcrPages, ocrPagesDialog, ocrArea, activate, openBeside, closePane, closeTabs, movePane, moveTab, moveTabBy, cyclePane, createGroup, sleepTab, paste, copyMarks, duplicateMarks, selectAllMarks, setAutosave,
   pagesPanel, setPanelWidth, checkForUpdates, updateDialog, get updateInfo() { return updateInfo; },
   markupsPanel, openFind, closeFind, findStep, applyRibbon, ribbonDialog, fitToolbar, showPanel, get find() { return active?.find; },
   sidebar, cfg, openFile, save, scaleFor, setScale, copyText, prepareSignature, openSignPanel, sigs: () => sigLib,

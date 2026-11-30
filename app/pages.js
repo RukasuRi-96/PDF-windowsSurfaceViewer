@@ -540,7 +540,8 @@ export class PagesPanel {
   _key(e) {
     if (!this.pages.length || e.target.closest("input, textarea")) return;
     const last = this.pages.length - 1;
-    if (e.key === "Delete" || e.key === "Backspace") { e.preventDefault(); e.stopPropagation(); this.cb.onDelete?.(this.selected()); }
+    // (Delete only: Backspace goes back to the previous view everywhere)
+    if (e.key === "Delete") { e.preventDefault(); e.stopPropagation(); this.cb.onDelete?.(this.selected()); }
     else if ((e.ctrlKey || e.metaKey) && e.code === "KeyA") { e.preventDefault(); e.stopPropagation(); this.selectAll(); }
     else if (e.key === "ArrowDown" || e.key === "ArrowUp" || (this.cols > 1 && (e.key === "ArrowLeft" || e.key === "ArrowRight"))) {
       e.preventDefault(); e.stopPropagation();

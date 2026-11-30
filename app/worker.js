@@ -160,7 +160,8 @@ async function render({ page, res, bbox }) {
 
 // An area of a page as a PNG, for copying: the page with its markups
 // (pending erase areas and retyped lines aside), `res` pixels per point.
-function snip({ page, rect, res }) {
+// annots false: the page alone (for reading its text).
+function snip({ page, rect, res, annots = true }) {
   const p = entry(page).page;
   const bbox = [Math.floor(rect[0] * res), Math.floor(rect[1] * res), Math.ceil(rect[2] * res), Math.ceil(rect[3] * res)];
   const pix = new mupdf.Pixmap(mupdf.ColorSpace.DeviceRGB, bbox, false);
@@ -170,8 +171,10 @@ function snip({ page, rect, res }) {
     const m = mupdf.Matrix.scale(res, res);
     try {
       p.runPageContents(dev, m);
-      for (const a of p.getAnnotations()) if (!contentKind(a.getObject())) { try { a.run(dev, m); } catch {} }
-      try { p.runPageWidgets(dev, m); } catch {}
+      if (annots) {
+        for (const a of p.getAnnotations()) if (!contentKind(a.getObject())) { try { a.run(dev, m); } catch {} }
+        try { p.runPageWidgets(dev, m); } catch {}
+      }
     } finally { dev.close(); dev.destroy(); }
     const buf = pix.asPNG();
     const png = buf.slice ? buf.slice() : new Uint8Array(buf);
@@ -736,6 +739,79 @@ function applyContentEdits(d) {
   return count;
 }
 
+// Invisible text (render mode 3) in Helvetica over the words OCR found.
+// Each word is stretched to the width the OCR found and sits on its line's
+// baseline; the words of a line share one size and are followed by a space
+// up to the next word, so a line reads (and copies) as one line of text.
+// Words are [text, x0, y0, x1, y1, baseline, line] in page points (as shown).
+let ocrFontRes = null;
+function writeOcrText(d, i, words) {
+  if (!words.length) return;
+  const page = d.loadPage(i), pobj = page.getObject();
+  if (!ocrFontRes || ocrFontRes.doc !== d) {
+    const font = new mupdf.Font("Helvetica");
+    ocrFontRes = { doc: d, font, obj: d.addSimpleFont(font, "Latin") };
+  }
+  const { font, obj } = ocrFontRes;
+  let res = pobj.get("Resources");
+  if (!res.isDictionary()) {
+    const inh = pobj.getInheritable("Resources");
+    res = d.newDictionary();
+    if (inh.isDictionary()) inh.forEach((v, k) => res.put(k, v));
+    pobj.put("Resources", res);
+  }
+  let fd = res.get("Font");
+  if (!fd.isDictionary()) { fd = d.newDictionary(); res.put("Font", fd); }
+  let n = 0;
+  while (!fd.get("IkOcr" + n).isNull()) n++;
+  const name = "IkOcr" + n;
+  fd.put(name, obj);
+  const inv = mupdf.Matrix.invert(page.getTransform());
+  const num = (v) => String(Math.round(v * 1000) / 1000);
+  const width = (bytes) => { let a = 0; for (const b of bytes) a += font.advanceGlyph(font.encodeCharacter(WIN_ANSI_UNI[b] || b), 0); return a; };
+  // the words, line by line
+  const lines = [];
+  for (const w of words) {
+    const [text, x0, y0, x1, y1] = w;
+    if (!winAnsi(text).length || !(x1 > x0) || !(y1 > y0)) continue;
+    const last = lines[lines.length - 1];
+    if (last && w[6] != null && last.id === w[6]) last.words.push(w);
+    else lines.push({ id: w[6], words: [w] });
+  }
+  let ops = `q BT 3 Tr /${name} 1 Tf\n`;
+  for (const L of lines) {
+    const ws = L.words.sort((a, b) => a[1] - b[1]);
+    // one size for the line: its letters' height (the tallest word, a little less)
+    const size = Math.max(1, Math.max(...ws.map((w) => w[4] - w[2])) * 0.85);
+    ws.forEach((w, k) => {
+      const [text, x0, y0, x1, y1, base] = w;
+      const next = ws[k + 1];
+      const bytes = winAnsi(next ? text + " " : text);
+      const adv = width(bytes);
+      const right = next && next[1] > x1 ? next[1] : x1;
+      const sx = adv > 0 ? (right - x0) / adv : size;
+      const yb = base > y0 && base <= y1 + 1 ? base : y1 - size * 0.2;
+      const m = mupdf.Matrix.concat([sx, 0, 0, -size, x0, yb], inv);
+      ops += `${m.map(num).join(" ")} Tm <${bytes.map((b) => b.toString(16).padStart(2, "0")).join("")}> Tj\n`;
+    });
+  }
+  ops += "ET Q\n";
+  appendContent(d, pobj, ops);
+}
+// Unicode to Windows-1252 (WinAnsiEncoding); what it lacks becomes "?".
+const WIN_ANSI_UNI = { 0x80: 0x20ac, 0x82: 0x201a, 0x83: 0x192, 0x84: 0x201e, 0x85: 0x2026, 0x86: 0x2020, 0x87: 0x2021, 0x88: 0x2c6, 0x89: 0x2030, 0x8a: 0x160, 0x8b: 0x2039, 0x8c: 0x152, 0x8e: 0x17d, 0x91: 0x2018, 0x92: 0x2019, 0x93: 0x201c, 0x94: 0x201d, 0x95: 0x2022, 0x96: 0x2013, 0x97: 0x2014, 0x98: 0x2dc, 0x99: 0x2122, 0x9a: 0x161, 0x9b: 0x203a, 0x9c: 0x153, 0x9e: 0x17e, 0x9f: 0x178 };
+const UNI_WIN_ANSI = new Map(Object.entries(WIN_ANSI_UNI).map(([b, u]) => [u, +b]));
+function winAnsi(text) {
+  const out = [];
+  for (const ch of text) {
+    const u = ch.codePointAt(0);
+    if ((u >= 0x20 && u < 0x7f) || (u >= 0xa0 && u <= 0xff)) out.push(u);
+    else if (UNI_WIN_ANSI.has(u)) out.push(UNI_WIN_ANSI.get(u));
+    else if (u > 0x20) out.push(0x3f);
+  }
+  return out;
+}
+
 function hasFormFields(d) {
   try {
     const f = d.getTrailer().get("Root").get("AcroForm").get("Fields");
@@ -1056,7 +1132,7 @@ const span = (a, b) => Array.from({ length: Math.max(0, b - a) }, (_, k) => a + 
 async function pageOp(op) {
   const n = doc.countPages();
   const valid = (i) => Number.isInteger(i) && i >= 0 && i < n;
-  const labels = op.kind === "rotate" ? null : readLabels();
+  const labels = op.kind === "rotate" || op.kind === "ocrText" ? null : readLabels();
   let from = null; // for each new page, the old page it came from (null: new)
   switch (op.kind) {
     case "delete": {
@@ -1109,6 +1185,12 @@ async function pageOp(op) {
         const cur = r.isNumber() ? r.asNumber() : 0;
         pobj.put("Rotate", doc.newInteger((((cur + op.by) % 360) + 360) % 360));
       }
+      break;
+    }
+    // Text read from the page pictures (OCR), written over them as invisible
+    // text so it can be searched, selected and copied.
+    case "ocrText": {
+      for (const pg of op.pages || []) if (valid(pg.page)) writeOcrText(doc, pg.page, pg.words || []);
       break;
     }
     default:
@@ -1229,6 +1311,15 @@ const handlers = {
   render,
   thumb,
   snip,
+  // How much text a page has already (letters and digits), to skip OCR on
+  // pages that don't need it.
+  textCount({ page }) {
+    const e = entry(page);
+    if (!e.stext) e.stext = e.page.toStructuredText("preserve-whitespace");
+    let n = 0;
+    try { n = (e.stext.asText() || "").replace(/\s+/g, "").length; } catch {}
+    return { result: n };
+  },
   pageAnnots({ page }) {
     const e = entry(page);
     const out = [];

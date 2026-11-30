@@ -23,6 +23,7 @@ contextBridge.exposeInMainWorld("inkleaf", {
   watchFolder: (dir) => ipcRenderer.invoke("watch-folder", dir),
   onFolderChanged: on("folder-changed"),
   onOpenFile: on("open-file"),
+  onAppCommand: on("app-command"),
   onCloseRequest: (cb) => {
     ipcRenderer.on("close-request", () => cb());
     ipcRenderer.send("close-handler");

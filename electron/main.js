@@ -109,6 +109,8 @@ function createWindow() {
     if (input.type === "keyDown" && input.key === "F12") win.webContents.toggleDevTools();
   });
   win.webContents.on("render-process-gone", () => { allowClose = true; });
+  // The mouse's back / forward buttons as Windows sends them: previous / next view.
+  win.on("app-command", (_e, cmd) => { if (cmd === "browser-backward" || cmd === "browser-forward") win.webContents.send("app-command", cmd); });
   win.on("close", (e) => {
     if (!allowClose && closeHandlerReady) {
       e.preventDefault();

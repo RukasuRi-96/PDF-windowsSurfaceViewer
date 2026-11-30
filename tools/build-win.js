@@ -83,6 +83,8 @@ function findCachedElectronZip(name) {
   fs.mkdirSync(lic, { recursive: true });
   fs.copyFileSync(path.join(ROOT, "node_modules", "mupdf", "LICENSE"), path.join(lic, "MuPDF-AGPL-3.0.txt"));
   fs.copyFileSync(path.join(ROOT, "node_modules", "lucide-static", "LICENSE"), path.join(lic, "Lucide-ISC.txt"));
+  fs.copyFileSync(path.join(ROOT, "node_modules", "tesseract.js", "LICENSE.md"), path.join(lic, "Tesseract.js-Apache-2.0.txt"));
+  fs.copyFileSync(path.join(ROOT, "node_modules", "tesseract.js-core", "LICENSE"), path.join(lic, "Tesseract-core-Apache-2.0.txt"));
   fs.copyFileSync(path.join(outDir, "LICENSE"), path.join(lic, "Electron-MIT.txt"));
 
   // 5. Zip.
