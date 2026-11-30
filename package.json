@@ -1,9 +1,9 @@
 {
   "name": "eagles-pdf-viewer",
   "productName": "Eagles PDF viewer",
-  "version": "1.13.0",
+  "version": "1.13.1",
   "description": "Fast touch & pen PDF reader and annotator",
-  "main": "electron/main.js",
+  "main": "electron/boot.js",
   "private": true,
   "scripts": {
     "start": "electron .",

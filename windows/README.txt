@@ -17,16 +17,20 @@ INSTALL
 UPDATES
   The app updates itself. When a new version is out it tells you (and
   a dot appears on the More (...) button): choose "Update now", then
-  "Restart now" or "When I close the app". Or More (...) > Check for
-  updates. The update is checked against its fingerprint first, and
-  your settings, signatures and PDFs are kept. Updates come from
+  "Restart now" or "Later" (it starts the next time you open the app).
+  Or More (...) > Check for updates. The update is checked against its
+  fingerprint and kept in the app's data folder; nothing else runs and
+  the installed files aren't changed. If a new version ever fails to
+  start, the app goes back to the previous one and says so. Your
+  settings, signatures and PDFs are kept. Updates come from
   github.com/RukasuRi-96/PDF-windowsSurfaceViewer.
-  If an update can't install itself, the app says so at its next start
-  and offers the installer; nothing is changed. Versions 1.10.x can't
-  install updates: install 1.11.1 or later once with the installer.
-  You can also run a new "Install Eagles PDF viewer" the same way. If
-  you had "Inkleaf PDF" (this app's earlier name), setup replaces it
-  and keeps its settings.
+  Versions 1.10 to 1.13.0 installed updates differently: install 1.13.1
+  or later once with the installer.
+  You can also run a new "Install Eagles PDF viewer" the same way. It
+  closes the app, sets up the new version next to the old one and only
+  then swaps them. If setup says Windows won't let go of the installed
+  version, restart your PC and run it again. If you had "Inkleaf PDF"
+  (this app's earlier name), setup replaces it and keeps its settings.
 
   If "Install Eagles PDF viewer" is missing (some antivirus or company
   policies remove .cmd files), open the "files" folder, right-click

@@ -45,6 +45,44 @@ function Wait-IfStandalone {
   if (-not $FromLauncher) { Write-Host ''; Read-Host 'Press Enter to close' | Out-Null }
 }
 
+# Everything that could hold the app's folder: the app and its helper
+# processes (any program started from that folder), and a PowerShell update
+# helper left over from versions 1.11-1.13 (its script is in the app's data
+# folder). Stopped, then waited for, so their files can be replaced.
+function Get-AppProcesses {
+  $prefix = $dest + '\'
+  $list = @()
+  foreach ($p in @(Get-Process -ErrorAction SilentlyContinue)) {
+    $path = $null
+    try { $path = $p.Path } catch {}  # (system processes don't say)
+    if ($p.Name -eq 'EaglesPDF' -or ($path -and $path.StartsWith($prefix, [StringComparison]::OrdinalIgnoreCase))) { $list += $p }
+  }
+  if ($onWindows) {
+    try {
+      foreach ($p in @(Get-CimInstance Win32_Process -Filter "Name='powershell.exe'" -ErrorAction Stop)) {
+        if ($p.ProcessId -eq $PID -or -not $p.CommandLine) { continue }
+        $text = $p.CommandLine
+        if ($text -match '-EncodedCommand\s+([A-Za-z0-9+/=]+)') {
+          try { $text = [Text.Encoding]::Unicode.GetString([Convert]::FromBase64String($Matches[1])) } catch {}
+        }
+        if ($text -match 'Eagles PDF viewer\\update\\apply\.ps1') { $list += Get-Process -Id $p.ProcessId -ErrorAction SilentlyContinue }
+      }
+    } catch {}
+  }
+  return @($list | Where-Object { $_ -and $_.Id -ne $PID })
+}
+function Stop-AppProcesses {
+  $procs = Get-AppProcesses
+  if ($procs.Count -eq 0) { return }
+  Write-Host ('Closing Eagles PDF viewer (' + $procs.Count + ' process(es))...')
+  $procs | Stop-Process -Force -ErrorAction SilentlyContinue
+  for ($i = 0; $i -lt 30; $i++) {
+    if ((Get-AppProcesses).Count -eq 0) { break }
+    Start-Sleep -Milliseconds 500
+  }
+  Start-Sleep -Milliseconds 500
+}
+
 function Set-RegValue([string]$key, [string]$name, $value, [string]$type) {
   if (-not (Test-Path -LiteralPath $key)) { New-Item -Path $key -Force | Out-Null }
   New-ItemProperty -LiteralPath $key -Name $name -Value $value -PropertyType $type -Force | Out-Null
@@ -83,8 +121,7 @@ try {
   }
 
   Remove-OldInkleaf
-  Get-Process -Name 'EaglesPDF' -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
-  Start-Sleep -Milliseconds 1000
+  Stop-AppProcesses
 
   # ---- 1. runtime -------------------------------------------------------
   Step '1' 'Downloading the app runtime (about 160 MB) from GitHub...'
@@ -107,29 +144,63 @@ try {
 
   # ---- 2. install -------------------------------------------------------
   Step '2' 'Installing...'
-  if (Test-Path -LiteralPath $dest) { Remove-Item -LiteralPath $dest -Recurse -Force }
-  New-Item -ItemType Directory -Path $dest -Force | Out-Null
+  # The new version is put together in its own folder first; the old one is
+  # only swapped out once that worked, and only if Windows lets go of it, so
+  # a failure never leaves a half-removed app behind.
+  $new = $dest + '.new'
+  $old = $dest + '.old'
+  foreach ($d in @($new, $old)) { if (Test-Path -LiteralPath $d) { Remove-Item -LiteralPath $d -Recurse -Force -ErrorAction SilentlyContinue } }
+  if (Test-Path -LiteralPath $new) { throw ('Could not clear ' + $new + '. Restart your PC, then run Install again.') }
+  New-Item -ItemType Directory -Path $new -Force | Out-Null
   $code = 1
-  try { $code = Invoke-Native { tar.exe -xf $zip -C $dest } } catch { $code = 1 }
-  if ($code -ne 0 -or -not (Test-Path -LiteralPath (Join-Path $dest 'electron.exe'))) {
-    Expand-Archive -LiteralPath $zip -DestinationPath $dest -Force
+  try { $code = Invoke-Native { tar.exe -xf $zip -C $new } } catch { $code = 1 }
+  if ($code -ne 0 -or -not (Test-Path -LiteralPath (Join-Path $new 'electron.exe'))) {
+    Expand-Archive -LiteralPath $zip -DestinationPath $new -Force
   }
-  Rename-Item -LiteralPath (Join-Path $dest 'electron.exe') -NewName 'EaglesPDF.exe'
-  Remove-Item -LiteralPath (Join-Path $dest 'resources\default_app.asar') -Force -ErrorAction SilentlyContinue
-  Copy-Item -LiteralPath $asar -Destination (Join-Path $dest 'resources\app.asar') -Force
+  Rename-Item -LiteralPath (Join-Path $new 'electron.exe') -NewName 'EaglesPDF.exe'
+  Remove-Item -LiteralPath (Join-Path $new 'resources\default_app.asar') -Force -ErrorAction SilentlyContinue
+  Copy-Item -LiteralPath $asar -Destination (Join-Path $new 'resources\app.asar') -Force
   foreach ($f in @('icon.ico', 'Uninstall.cmd', 'README.txt')) {
     $src = Join-Path $here $f
     if (-not (Test-Path -LiteralPath $src)) { $src = Join-Path $top $f }
-    if (Test-Path -LiteralPath $src) { Copy-Item -LiteralPath $src -Destination (Join-Path $dest $f) -Force }
+    if (Test-Path -LiteralPath $src) { Copy-Item -LiteralPath $src -Destination (Join-Path $new $f) -Force }
   }
   $licSrc = Join-Path $here 'licenses'
-  if (Test-Path -LiteralPath $licSrc) { Copy-Item -LiteralPath $licSrc -Destination $dest -Recurse -Force }
+  if (Test-Path -LiteralPath $licSrc) { Copy-Item -LiteralPath $licSrc -Destination $new -Recurse -Force }
   # Keep only English UI strings for Chromium (saves ~40 MB).
-  Get-ChildItem -LiteralPath (Join-Path $dest 'locales') -Filter '*.pak' |
+  Get-ChildItem -LiteralPath (Join-Path $new 'locales') -Filter '*.pak' |
     Where-Object { $_.Name -ne 'en-US.pak' -and $_.Name -ne 'en-GB.pak' } |
     Remove-Item -Force
-  if (-not (Test-Path -LiteralPath (Join-Path $dest 'resources\app.asar'))) { throw 'Install incomplete: app.asar missing.' }
-  if (-not (Test-Path -LiteralPath $exe)) { throw 'Install incomplete: EaglesPDF.exe missing.' }
+  if (-not (Test-Path -LiteralPath (Join-Path $new 'resources\app.asar'))) { throw 'Install incomplete: app.asar missing.' }
+  if (-not (Test-Path -LiteralPath (Join-Path $new 'EaglesPDF.exe'))) { throw 'Install incomplete: EaglesPDF.exe missing.' }
+
+  # Swap: move the old version aside (Windows refuses while anything still
+  # uses it), then put the new one in its place.
+  if (Test-Path -LiteralPath $dest) {
+    $moved = $false
+    $why = ''
+    for ($i = 0; $i -lt 20 -and -not $moved; $i++) {
+      try { Rename-Item -LiteralPath $dest -NewName (Split-Path -Leaf $old) -ErrorAction Stop; $moved = $true }
+      catch { $why = $_.Exception.Message; Stop-AppProcesses; Start-Sleep -Milliseconds 750 }
+    }
+    if (-not $moved) {
+      $users = @(Get-AppProcesses | ForEach-Object { $_.Name + ' (' + $_.Id + ')' }) -join ', '
+      Remove-Item -LiteralPath $new -Recurse -Force -ErrorAction SilentlyContinue
+      $msg = 'Windows would not let go of the installed version (' + $why + ')'
+      if ($users) { $msg += ' - still running: ' + $users }
+      throw ($msg + '. Nothing was changed. Restart your PC (Start > Power > Restart), then run Install again.')
+    }
+  }
+  Rename-Item -LiteralPath $new -NewName (Split-Path -Leaf $dest)
+  # The old version: removed now if possible (else next time).
+  if (Test-Path -LiteralPath $old) { Remove-Item -LiteralPath $old -Recurse -Force -ErrorAction SilentlyContinue }
+  # Updates saved by the app (and 1.11-1.13's update files) belong to the
+  # old install: this one starts fresh. Settings, signatures and shortcuts stay.
+  if ($env:APPDATA) {
+    foreach ($d in @('versions', 'update')) {
+      Remove-Item -LiteralPath (Join-Path $env:APPDATA ('Eagles PDF viewer\' + $d)) -Recurse -Force -ErrorAction SilentlyContinue
+    }
+  }
 
   # ---- 3. shortcuts + Open with ----------------------------------------
   Step '3' 'Creating Start menu and Desktop shortcuts...'

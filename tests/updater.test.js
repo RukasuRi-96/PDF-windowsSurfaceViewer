@@ -1,14 +1,15 @@
-// The updater (electron/updater.js) without Electron: a stand-in `electron`
-// module and a local server playing the repository's downloads/ folder.
-// Checks version order; an app update taken out of the installer zip
-// (download, SHA-256, files/app.asar byte for byte); the notes of every
-// version since the installed one; a version that needs a new runtime (the
-// installer itself); a tampered download refused; latest.json moving the
-// feed elsewhere (remembered, with a fallback); the PowerShell that swaps
-// the app in after it closes; and, as the installed Windows app (with a
-// stand-in PowerShell), how the helper is started: the app closes only once
-// the helper says it's running, a helper that never starts is reported (and
-// the app stays open), and the next start says whether the update took.
+// The updater (electron/updater.js) and the versions on the PC
+// (electron/versions.js) without Electron: a stand-in `electron` module and a
+// local server playing the repository's downloads/ folder. Checks version
+// order; an update taken out of the installer zip (download, SHA-256,
+// files/app.asar byte for byte) and saved in the data folder with the runtime
+// it needs; the notes of every version since the installed one; a version
+// that needs a new runtime points to the installer; a tampered download is
+// refused; latest.json moving the feed elsewhere (remembered, with a
+// fallback); which version starts (newest saved one for this runtime, else
+// the installed one); a version that doesn't come up twice is set aside; old
+// copies are tidied; and the next start says whether the update took.
+// Nothing runs PowerShell any more.
 const http = require("http");
 const fs = require("fs");
 const os = require("os");
@@ -25,11 +26,9 @@ const fake = {
   net: { fetch: (u) => fetch(u) },
 };
 const load = Module._load;
-let fakeCp = null; // a stand-in child_process for the "Windows" copy below
 Module._load = function (req, ...a) {
   if (req === "electron") return fake;
   if (req === "original-fs") return fs;
-  if (req === "child_process" && fakeCp) return fakeCp;
   return load.call(this, req, ...a);
 };
 
@@ -70,23 +69,26 @@ const server = http.createServer((req, res) => {
   c = await up.check();
   const prog = [];
   const d = await up.download((p) => prog.push(p));
-  const staged = path.join(TMP, "update", "app-1.10.2.asar");
-  console.log("new version 1.10.2: newer", c.newer, "· kind", c.kind, "· size", c.size === zipBytes.length, "· changes since 1.10.1 only", JSON.stringify(c.changes.map((x) => x.version)), "· downloaded", d.ok, "· progress reached", prog.at(-1), "· the app inside, byte for byte", fs.existsSync(staged) && fs.readFileSync(staged).equals(appBytes));
-  console.log("installing outside the Windows app is refused:", JSON.stringify(await up.install(true)));
+  const staged = path.join(TMP, "versions", "app-1.10.2.asar");
+  const meta = JSON.parse(fs.readFileSync(path.join(TMP, "versions", "app-1.10.2.json"), "utf8"));
+  const pend = JSON.parse(fs.readFileSync(path.join(TMP, "update-pending.json"), "utf8"));
+  console.log("new version 1.10.2: newer", c.newer, "· kind", c.kind, "· size", c.size === zipBytes.length, "· changes since 1.10.1 only", JSON.stringify(c.changes.map((x) => x.version)), "· downloaded", d.ok, "· progress reached", prog.at(-1), "· saved in the data folder, byte for byte", fs.existsSync(staged) && fs.readFileSync(staged).equals(appBytes), "· for this runtime", meta.electron === ELECTRON && meta.version === "1.10.2", "· to report at the next start", pend.version === "1.10.2" && pend.from === "1.10.1");
+  const inst = up.install(true);
+  console.log("Restart now: ok", inst.ok, "(the app restarts itself; no other program runs) · nothing else written:", JSON.stringify(fs.readdirSync(TMP).filter((f) => !["versions", "update.log", "update-pending.json", "zipsrc", "setup.zip"].includes(f))));
 
-  // a version that needs a new runtime: the installer itself
+  // a version that needs a new runtime: the installer
   feed = { ...feed, version: "1.11.0", electron: "45.0.0" };
   c = await up.check();
-  const d2 = await up.download();
-  const setupStaged = path.join(TMP, "update", "EaglesPDF-Setup-1.11.0.zip");
-  console.log("new runtime: kind", c.kind, "· installer downloaded as is", d2.ok && fs.existsSync(setupStaged) && fs.readFileSync(setupStaged).equals(zipBytes));
+  let needs = "";
+  try { await up.download(); } catch (err) { needs = err.message; }
+  console.log("new runtime: kind", c.kind, "· needs the installer", /needs the installer/.test(needs), "· nothing saved for it", !fs.existsSync(path.join(TMP, "versions", "app-1.11.0.asar")));
 
   // tampered: the fingerprint doesn't match
   feed = { version: "1.12.0", electron: ELECTRON, setup: { ...setup, sha256: "0".repeat(64) } };
   await up.check();
   let refused = "";
   try { await up.download(); } catch (err) { refused = err.message; }
-  console.log("tampered download refused:", /safety check/.test(refused), "· nothing staged for it", !fs.existsSync(path.join(TMP, "update", "app-1.12.0.asar")));
+  console.log("tampered download refused:", /safety check/.test(refused), "· nothing saved for it", !fs.existsSync(path.join(TMP, "versions", "app-1.12.0.asar")));
 
   // latest.json says the files moved: remembered and used from then on,
   // with the original address as a fallback while the new one isn't there
@@ -101,105 +103,45 @@ const server = http.createServer((req, res) => {
   c = await up.check();
   console.log("feed moved: remembered", remembered, "· falls back while the new one is missing", fellBack, "· then reads only the new address", hits.moved === 1 && hits.main === 0 && c.latest === "1.14.0");
 
-  // the PowerShell that finishes an app update
-  const ps = up.helperScript({ kind: "app", file: "C:\\Users\\me\\AppData\\Roaming\\Eagles PDF viewer\\update\\app-1.10.2.asar", version: "1.10.2", relaunch: true, pid: 4242, exe: "C:\\Users\\me\\AppData\\Local\\Programs\\Eagles PDF viewer\\EaglesPDF.exe", resources: "C:\\Users\\me\\AppData\\Local\\Programs\\Eagles PDF viewer\\resources", log: "C:\\Users\\me\\AppData\\Roaming\\Eagles PDF viewer\\update.log", token: "abc123" });
-  const at = (re) => ps.split("\r\n").findIndex((l) => re.test(l));
-  const checks = {
-    saysStartedFirst: at(/^Log 'started abc123: installing version 1\.10\.2'$/) >= 0 && at(/^Log 'started/) < at(/Wait-Process/),
-    logs: ps.includes("$log = 'C:\\Users\\me\\AppData\\Roaming\\Eagles PDF viewer\\update.log'") && /Add-Content -LiteralPath \$log/.test(ps),
-    waits: /Wait-Process -Id 4242 -Timeout 60/.test(ps),
-    waitsForItsOtherProcesses: /Get-Process -Name \(\[IO\.Path\]::GetFileNameWithoutExtension\(\$exe\)\)/.test(ps) && /Where-Object \{ \$_\.Path -eq \$exe \}/.test(ps) && /Stop-Process -Force/.test(ps),
-    copiesBeside: /\$tmp = \$dst \+ '\.new'/.test(ps) && /Copy-Item -LiteralPath \$src -Destination \$tmp -Force -ErrorAction Stop/.test(ps),
-    swapsInOneStep: /\[IO\.File\]::Replace\(\$tmp, \$dst, \$bak, \$true\)/.test(ps),
-    putsTheOldBackIfTheSwapFailed: /if \(-not \(Test-Path -LiteralPath \$dst\) -and \(Test-Path -LiteralPath \$bak\)\) \{ Move-Item -LiteralPath \$bak -Destination \$dst/.test(ps),
-    logsWhyItFailed: /\$err = \$_\.Exception\.Message/.test(ps) && /Log \('could not replace the app: ' \+ \$err\)/.test(ps),
-    target: ps.includes("$dst = 'C:\\Users\\me\\AppData\\Local\\Programs\\Eagles PDF viewer\\resources\\app.asar'"),
-    version: /DisplayVersion -Value '1\.10\.2'/.test(ps),
-    relaunches: at(/^Start-Process -FilePath \$exe -WorkingDirectory/) > at(/\[IO\.File\]::Replace/),
-    crlf: ps.includes("\r\n"),
-    braces: (ps.match(/\{/g) || []).length === (ps.match(/\}/g) || []).length && (ps.match(/\(/g) || []).length === (ps.match(/\)/g) || []).length,
-  };
-  const quoted = up.helperScript({ kind: "app", file: "C:\\it's\\a.asar", version: "1", relaunch: false, pid: 1, exe: "x", resources: "C:\\r", log: "C:\\l.log", token: "t" });
-  const setupPs = up.helperScript({ kind: "setup", file: "C:\\u\\EaglesPDF-Setup-1.11.0.zip", version: "1.11.0", relaunch: true, pid: 9, exe: "x", resources: "y", log: "C:\\l.log", token: "t" });
-  console.log("swap script:", JSON.stringify(checks), "· quotes escaped", quoted.includes("'C:\\it''s\\a.asar'"), "· no relaunch when closing", !/Start-Process/.test(quoted), "· new runtime runs the installer", /Expand-Archive/.test(setupPs) && /setup\.ps1/.test(setupPs) && /System32\\WindowsPowerShell\\v1\.0\\powershell\.exe/.test(setupPs));
+  // Which version starts (boot.js): the newest saved one for this runtime.
+  const V = require("../electron/versions.js");
+  const U = fs.mkdtempSync(path.join(os.tmpdir(), "eagles-ver-"));
+  const put = (v, electron = ELECTRON) => V.save(U, v, electron, Buffer.from("app " + v), "x");
+  console.log("nothing saved: the installed one starts", V.choose(U, "1.13.1", ELECTRON) === null);
+  put("1.13.0"); put("1.14.0"); put("1.15.0", "45.0.0"); put("1.14.2");
+  let pick = V.choose(U, "1.13.1", ELECTRON);
+  console.log("saved 1.13.0, 1.14.0, 1.14.2, 1.15.0 (new runtime): starts", pick.version, "· file", path.basename(pick.file), "· older than the installed one and other runtimes ignored", JSON.stringify(V.available(U, "1.13.1", ELECTRON)));
+  // a version that never comes up: set aside after two tries
+  V.attempt(U, "1.14.2");
+  const once = V.choose(U, "1.13.1", ELECTRON).version;
+  V.attempt(U, "1.14.2");
+  pick = V.choose(U, "1.13.1", ELECTRON);
+  const boot = JSON.parse(fs.readFileSync(path.join(U, "versions", "boot.json"), "utf8"));
+  console.log("1.14.2 doesn't come up: after one try still", once, "· after two the one before starts:", pick.version, "· set aside", JSON.stringify(boot.bad), "· logged", /version 1\.14\.2 set aside/.test(fs.readFileSync(path.join(U, "update.log"), "utf8")));
+  // one that comes up is fine however often it starts
+  for (let k = 0; k < 4; k++) { V.attempt(U, "1.14.0"); V.started(U); }
+  console.log("1.14.0 comes up each time: still starts after 4 starts", V.choose(U, "1.13.1", ELECTRON).version === "1.14.0");
+  // a fresh download of a version set aside gets a fresh start
+  put("1.14.2");
+  console.log("1.14.2 downloaded again: starts again", V.choose(U, "1.13.1", ELECTRON).version === "1.14.2");
+  // tidy: the installed one or older go, and all but the newest two (not the running one)
+  put("1.14.5"); put("1.14.7");
+  V.tidy(U, "1.13.1", "1.14.0");
+  console.log("tidied (installed 1.13.1, running 1.14.0):", JSON.stringify(fs.readdirSync(path.join(U, "versions")).filter((f) => f.endsWith(".asar")).sort()));
+  fs.rmSync(U, { recursive: true, force: true });
 
-  // How it's started: a PowerShell that runs Start-Process (so the helper
-  // isn't tied to the app), the helper reading the script as text.
-  const dec = (b64) => Buffer.from(b64, "base64").toString("utf16le");
-  const la = up.launchArgs("C:\\Users\\O'Neil\\AppData\\Roaming\\Eagles PDF viewer\\update\\apply.ps1", true);
-  const outer = dec(la[la.indexOf("-EncodedCommand") + 1]);
-  const innerB64 = (outer.match(/'-EncodedCommand','([A-Za-z0-9+/=]+)'/) || [])[1];
-  const inner = innerB64 ? dec(innerB64) : "";
-  const visible = dec(up.launchArgs("C:\\a.ps1", false).at(-1));
-  console.log("start command:", JSON.stringify({
-    startProcess: /^Start-Process -FilePath 'C:\\Windows\\System32\\WindowsPowerShell\\v1\.0\\powershell\.exe' -WindowStyle Hidden -ArgumentList '-NoProfile','-ExecutionPolicy','Bypass','-WindowStyle','Hidden','-EncodedCommand','/.test(outer),
-    readsTheScriptAsText: inner === "iex ([IO.File]::ReadAllText('C:\\Users\\O''Neil\\AppData\\Roaming\\Eagles PDF viewer\\update\\apply.ps1'))",
-    hiddenStarter: la.slice(0, 6).join(" ") === "-NoProfile -NonInteractive -ExecutionPolicy Bypass -WindowStyle Hidden",
-    installerVisible: /-WindowStyle Normal -ArgumentList/.test(visible) && /'-WindowStyle','Normal'/.test(visible),
-  }));
-
-  // As the installed Windows app, with a stand-in PowerShell.
-  const W = fs.mkdtempSync(path.join(os.tmpdir(), "eagles-win-"));
-  const real = { platform: process.platform };
-  Object.defineProperty(process, "platform", { value: "win32", configurable: true });
-  fake.app = { getVersion: () => "1.10.2", isPackaged: true, getPath: () => W };
-  process.resourcesPath = path.join(W, "resources");
-  let helperRuns = true, spawned = [];
-  fakeCp = {
-    spawn: (cmd, args, opts) => {
-      spawned.push({ cmd, args, opts });
-      const kids = { on() { return kids; }, unref() {} };
-      if (helperRuns) setTimeout(() => {
-        // what the real helper does first: read apply.ps1 and log "started <token>"
-        const o = dec(args.at(-1)), i = dec(o.match(/'-EncodedCommand','([A-Za-z0-9+/=]+)'/)[1]);
-        const file = i.match(/ReadAllText\('(.*)'\)\)$/)[1].replace(/''/g, "'");
-        const text = fs.readFileSync(file, "utf8");
-        const tok = text.match(/Log 'started (\w+):/)[1];
-        const log = text.match(/^\$log = '(.*)'\r$/m)[1];
-        fs.appendFileSync(log, "2026-01-01 00:00:00  started " + tok + ": installing\r\n");
-      }, 400);
-      return kids;
-    },
-  };
+  // The next start says whether it took.
+  const W = fs.mkdtempSync(path.join(os.tmpdir(), "eagles-res-"));
+  fake.app = { getVersion: () => "1.13.1", isPackaged: true, getPath: () => W };
   for (const k of Object.keys(require.cache)) if (k.endsWith(path.join("electron", "updater.js"))) delete require.cache[k];
-  const win = require("../electron/updater.js");
-  Object.defineProperty(process, "platform", { value: real.platform, configurable: true });
-  feed = { version: "1.11.0", electron: ELECTRON, notes: ["n"], setup };
-  await win.check();
-  await win.download();
-  // the stand-in writes the log where the app looks for it
-  const logPath = path.join(W, "update.log");
-  const t0 = Date.now();
-  let r = await win.install(true);
-  const script = fs.readFileSync(path.join(W, "update", "apply.ps1"));
-  const pending = JSON.parse(fs.readFileSync(path.join(W, "update-pending.json"), "utf8"));
-  const sp = spawned[0];
-  console.log("install (Windows): ok", r.ok, "· waited for the helper", Date.now() - t0 >= 350, "· not detached", !sp.opts.detached && sp.opts.windowsHide === true, "· Windows PowerShell", /System32\\WindowsPowerShell\\v1\.0\\powershell\.exe$/.test(sp.cmd), "· script has a BOM", script[0] === 0xef && script[1] === 0xbb && script[2] === 0xbf, "· names the log", script.toString("utf8").includes(logPath.replace(/'/g, "''")), "· remembered as pending", pending.version === "1.11.0" && pending.from === "1.10.2" && /^[0-9a-f]{12}$/.test(pending.token));
-  // next start, still the old version: reported, with the log since then
-  fs.appendFileSync(logPath, "2026-01-01 00:00:05  could not replace the app: access denied\r\n");
-  let s1 = win.startResult();
-  const again = win.startResult();
-  console.log("next start, not installed:", JSON.stringify({ failed: s1?.failed, current: s1?.current }), "· log lines from this attempt", s1?.log?.some((l) => l.includes("started " + pending.token)) && s1.log.some((l) => /access denied/.test(l)) && !s1.log.some((l) => /^$/.test(l)), "· reported once", again === null);
-  // the helper never starts: an error, the app stays open, nothing pending
-  helperRuns = false;
-  await win.check(); await win.download();
-  r = await win.install(true, { wait: 1200 });
-  console.log("helper never starts:", JSON.stringify({ ok: r.ok, error: r.error, download: r.download }), "· nothing left pending", !fs.existsSync(path.join(W, "update-pending.json")));
-  // "When I close the app" with no window to say it failed: kept for the next start
-  win.installOnQuit();
-  const wq = win.wantsInstallOnQuit();
-  r = await win.finishOnQuit();
-  const left = JSON.parse(fs.readFileSync(path.join(W, "update-pending.json"), "utf8"));
-  s1 = win.startResult();
-  console.log("on close, helper never starts:", "wanted", wq, "· failed", !r.ok, "· next start says so", s1?.failed === "1.11.0" && left.version === "1.11.0");
-  // it took: the next start is the new version
-  helperRuns = true;
-  await win.check(); await win.download();
-  r = await win.install(true);
-  fake.app.getVersion = () => "1.11.0";
-  s1 = win.startResult();
-  console.log("next start, installed:", JSON.stringify(s1), "· staged files cleaned up", !fs.existsSync(path.join(W, "update")), "· the log is kept", fs.existsSync(logPath));
-  fakeCp = null;
+  const up2 = require("../electron/updater.js");
+  fs.writeFileSync(path.join(W, "update-pending.json"), JSON.stringify({ version: "1.14.0", from: "1.13.1" }));
+  fs.writeFileSync(path.join(W, "update.log"), "2026-01-01 10:00:00  app 1.13.1: version 1.14.0 downloaded, checked and saved\r\n2026-01-01 10:01:00  version 1.14.0 set aside (it didn't start twice); starting the one before it\r\n");
+  const r1 = up2.startResult(), r1b = up2.startResult();
+  console.log("next start, still 1.13.1:", JSON.stringify({ failed: r1?.failed, current: r1?.current }), "· with what happened", r1?.log?.some((l) => /set aside/.test(l)), "· once", r1b === null);
+  fs.writeFileSync(path.join(W, "update-pending.json"), JSON.stringify({ version: "1.14.0", from: "1.13.1" }));
+  fake.app.getVersion = () => "1.14.0";
+  console.log("next start, on 1.14.0:", JSON.stringify(up2.startResult()));
   fs.rmSync(W, { recursive: true, force: true });
 
   server.close();

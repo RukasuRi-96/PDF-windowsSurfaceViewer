@@ -5,9 +5,16 @@ const MM = 72 / 25.4;
 (async () => {
   const launch = (env = {}) => electron.launch({ executablePath: R + '/node_modules/electron/dist/electron', args: ['--no-sandbox', R], env: { ...process.env, INKLEAF_USER_DATA: SP + '/ud', ...env } });
   // A stand-in for the repository's downloads/ folder: version 9.9.9 is out,
-  // as an installer zip with the app (files/app.asar) inside.
+  // as an installer zip with the app (files/app.asar) inside: this very app,
+  // labelled 9.9.9.
   const crypto = require('crypto'), fs0 = require('fs'), path0 = require('path');
-  const newApp = crypto.randomBytes(200000);
+  for (const f of ['versions', 'update-pending.json', 'update.log']) fs0.rmSync(SP + '/ud/' + f, { recursive: true, force: true });
+  const adir = path0.join(SP, 'app999');
+  fs0.rmSync(adir, { recursive: true, force: true });
+  for (const d of ['app', 'electron']) fs0.cpSync(path0.join(R, d), path0.join(adir, d), { recursive: true });
+  fs0.writeFileSync(path0.join(adir, 'package.json'), JSON.stringify({ ...require(R + '/package.json'), version: '9.9.9', dependencies: {}, devDependencies: {} }));
+  await require('@electron/asar').createPackage(adir, path0.join(SP, 'app999.asar'));
+  const newApp = fs0.readFileSync(path0.join(SP, 'app999.asar'));
   const zdir = path0.join(SP, 'feedzip'); fs0.rmSync(zdir, { recursive: true, force: true }); fs0.mkdirSync(path0.join(zdir, 'files'), { recursive: true });
   fs0.writeFileSync(path0.join(zdir, 'files', 'app.asar'), newApp);
   fs0.rmSync(path0.join(SP, 'feed.zip'), { force: true });
@@ -164,8 +171,8 @@ const MM = 72 / 25.4;
   console.log('tabs after the relaunch:', JSON.stringify(tabsBefore), '· opening another adds a tab:', JSON.stringify(tabsAfter));
   await p2.keyboard.press('Control+w');
   await p2.waitForFunction((n) => window.__inkleaf.panes.length === n - 1, tabsAfter.length);
-  // Updates: found a few seconds after start, the ⋯ menu offers it, downloaded
-  // and checked, then "When I close the app".
+  // Updates: found a few seconds after start, the ⋯ menu offers it, downloaded,
+  // checked and saved in the data folder, then "Later".
   await p2.waitForFunction(() => window.__inkleaf.updateInfo?.latest === '9.9.9', null, { timeout: 20000 });
   const badge = await p2.evaluate(() => document.querySelector('#btn-more').classList.contains('badge'));
   await p2.keyboard.press('Escape');
@@ -176,33 +183,46 @@ const MM = 72 / 25.4;
   const tick = await p2.evaluate(() => { const r = document.querySelector('#upd-auto').getBoundingClientRect(), l = document.querySelector('.upd-auto').getBoundingClientRect(); return { w: Math.round(r.width), h: Math.round(r.height), left: Math.round(r.left - l.left) }; });
   await p2.screenshot({ path: SP + '/upd-dialog.png' });
   await p2.click('.dialog .btn:has-text("Update now")');
-  await p2.waitForSelector('.dialog:has-text("The update is ready")', { timeout: 15000 });
-  await p2.click('.dialog .btn:has-text("When I close the app")');
+  await p2.waitForSelector('.dialog:has-text("The update is ready")', { timeout: 30000 });
+  await p2.click('.dialog .btn:has-text("Later")');
   await p2.waitForTimeout(300);
-  const staged = require('fs').existsSync(SP + '/ud/update/app-9.9.9.asar') && require('fs').readFileSync(SP + '/ud/update/app-9.9.9.asar').equals(newApp);
-  console.log('update: found at start', badge, '· notes', JSON.stringify(notes.trim()), '· tick box', tick.w + 'x' + tick.h, 'at the left', tick.left <= 2, '· downloaded, checked and unpacked', staged, '· version shown', await p2.evaluate(() => window.inkleaf.version));
-  await app2.close();
-  // The next start says whether an update took. Not installed: the log of
-  // that attempt and the installer offered.
   const ud = SP + '/ud', ver = require(R + '/package.json').version;
-  fs0.writeFileSync(ud + '/update-pending.json', JSON.stringify({ version: '9.9.9', from: ver, kind: 'app', token: 'feedbeef0001', at: Date.now() }));
-  fs0.appendFileSync(ud + '/update.log', '2026-01-01 10:00:00  started feedbeef0001: installing version 9.9.9\r\n2026-01-01 10:00:03  could not replace the app: The process cannot access the file\r\n');
+  const saved = fs0.existsSync(ud + '/versions/app-9.9.9.asar') && fs0.readFileSync(ud + '/versions/app-9.9.9.asar').equals(newApp);
+  console.log('update: found at start', badge, '· notes', JSON.stringify(notes.trim()), '· tick box', tick.w + 'x' + tick.h, 'at the left', tick.left <= 2, '· downloaded, checked and saved in the data folder', saved, '· still', await p2.evaluate(() => window.inkleaf.version), 'until the app starts again');
+  await app2.close();
+  // The next start runs 9.9.9 from the data folder (no installed file changed)
+  // and says so; it counts as working once its window is up.
   const app3 = await launch();
   const p3 = await app3.firstWindow();
-  await p3.waitForSelector('.dialog:has-text("The update didn\'t install")', { timeout: 15000 });
-  const failLog = await p3.textContent('.dialog .upd-log');
-  const failBtn = await p3.isVisible('.dialog .btn.primary:has-text("Get the installer")');
-  await p3.screenshot({ path: SP + '/upd-failed.png' });
-  await p3.click('.dialog .btn:has-text("Close")');
-  console.log('update not installed: told at the next start, with what happened', /started feedbeef0001/.test(failLog) && /could not replace the app/.test(failLog), '· the installer offered', failBtn, '· asked once', !fs0.existsSync(ud + '/update-pending.json'));
+  const upToast = await p3.waitForSelector('.toast:has-text("updated to version 9.9.9")', { timeout: 20000 }).then(() => true, () => false);
+  await p3.waitForFunction(() => window.__inkleaf?.viewer.doc?.states.get(0)?.base, null, { timeout: 20000 });
+  await p3.waitForTimeout(3500);
+  const boot = JSON.parse(fs0.readFileSync(ud + '/versions/boot.json', 'utf8'));
+  console.log('next start: running', await p3.evaluate(() => window.inkleaf.version), 'from the data folder · "updated to version 9.9.9"', upToast, '· PDFs open', await p3.evaluate(() => window.__inkleaf.panes.length), '· counts as working', !boot.trying, '· installed files untouched', fs0.readFileSync(R + '/package.json', 'utf8').includes('"version": "' + ver + '"'));
   await app3.close();
-  // Installed: a short message.
-  fs0.writeFileSync(ud + '/update-pending.json', JSON.stringify({ version: ver, from: '1.10.2', kind: 'app', token: 'feedbeef0002', at: Date.now() }));
+  // A version that never comes up: after two tries it's set aside, the
+  // installed one starts and says what happened.
+  fs0.writeFileSync(ud + '/versions/boot.json', JSON.stringify({ bad: [], trying: '9.9.9', tries: 2 }));
+  fs0.writeFileSync(ud + '/update-pending.json', JSON.stringify({ version: '9.9.9', from: ver, kind: 'app', at: Date.now() }));
   const app4 = await launch();
   const p4 = await app4.firstWindow();
-  const okToast = await p4.waitForSelector(`.toast:has-text("updated to version ${ver}")`, { timeout: 15000 }).then(() => true, () => false);
-  console.log('update installed: told at the next start', okToast);
+  await p4.waitForSelector('.dialog:has-text("The update didn\'t install")', { timeout: 15000 });
+  const failLog = await p4.textContent('.dialog .upd-log');
+  const failBtn = await p4.isVisible('.dialog .btn.primary:has-text("Get the installer")');
+  await p4.screenshot({ path: SP + '/upd-failed.png' });
+  await p4.click('.dialog .btn:has-text("Close")');
+  console.log('9.9.9 never came up: the installed', await p4.evaluate(() => window.inkleaf.version), 'starts · told, with what happened', /version 9\.9\.9 set aside/.test(failLog), '· the installer offered', failBtn, '· asked once', !fs0.existsSync(ud + '/update-pending.json'));
   await app4.close();
+  // A saved copy that can't even be read: the next one (the installed) starts.
+  fs0.rmSync(ud + '/versions', { recursive: true, force: true });
+  fs0.mkdirSync(ud + '/versions', { recursive: true });
+  fs0.writeFileSync(ud + '/versions/app-9.9.8.asar', crypto.randomBytes(5000));
+  fs0.writeFileSync(ud + '/versions/app-9.9.8.json', JSON.stringify({ version: '9.9.8', electron: require(R + '/node_modules/electron/package.json').version }));
+  const app5 = await launch();
+  const p5 = await app5.firstWindow();
+  await p5.waitForFunction(() => window.__inkleaf?.viewer, null, { timeout: 15000 });
+  console.log('a damaged saved copy: the installed', await p5.evaluate(() => window.inkleaf.version), 'starts · set aside', JSON.parse(fs0.readFileSync(ud + '/versions/boot.json', 'utf8')).bad.includes('9.9.8'));
+  await app5.close();
   feedSrv.close();
   console.log(logs.length ? logs.join('\n') : 'no errors');
 })().catch(e => { console.error('FAIL', e); process.exit(1); });

@@ -2,6 +2,12 @@
 
 The first lines under each version are shown in the app's update window.
 
+## 1.13.1
+
+- Updates no longer run a separate PowerShell helper (which could fail, or be stopped by antivirus software) and never change the installed files: an update is checked, saved in the app's data folder, and simply starts when the app restarts.
+- If a new version ever fails to start, the app goes back to the previous one by itself and says what happened.
+- The installer closes the app itself, sets up the new version next to the old one and only then swaps them, so a failed install never leaves a half-removed app; if Windows won't let go of the old one, it says to restart the PC.
+
 ## 1.13.0
 
 - Back to your previous view: Backspace, the mouse's back button, Alt+Left or the new arrow in the toolbar return to where you were before a jump or a long scroll; Shift+Backspace or the forward button go forward again. Backspace no longer deletes markups or pages (the Delete key does).

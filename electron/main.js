@@ -7,6 +7,7 @@ const { Readable } = require("stream");
 const { scanFolder, writeFileSafe, stat, listImages } = require("./fsops");
 const { findFont } = require("./fontindex");
 const updater = require("./updater");
+const versions = require("./versions");
 
 protocol.registerSchemesAsPrivileged([
   { scheme: "app", privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true, codeCache: true } },
@@ -37,6 +38,13 @@ function migrateSettings() {
 if (!app.requestSingleInstanceLock()) {
   app.quit();
   process.exit(0);
+}
+// An update saved in the data folder is on trial until its window loads
+// (see versions.js); versions no longer needed are removed.
+{
+  const boot = global.eaglesBoot || { installed: app.getVersion(), version: app.getVersion(), saved: false };
+  if (boot.saved) versions.attempt(app.getPath("userData"), boot.version);
+  versions.tidy(app.getPath("userData"), boot.installed, boot.version);
 }
 
 let win = null;
@@ -109,6 +117,8 @@ function createWindow() {
     if (input.type === "keyDown" && input.key === "F12") win.webContents.toggleDevTools();
   });
   win.webContents.on("render-process-gone", () => { allowClose = true; });
+  // The window came up: this version works.
+  win.webContents.once("did-finish-load", () => setTimeout(() => versions.started(app.getPath("userData")), 3000));
   // The mouse's back / forward buttons as Windows sends them: previous / next view.
   win.on("app-command", (_e, cmd) => { if (cmd === "browser-backward" || cmd === "browser-forward") win.webContents.send("app-command", cmd); });
   win.on("close", (e) => {
@@ -193,10 +203,10 @@ const safe = (fn) => async (...a) => { try { return await fn(...a); } catch (err
 ipcMain.handle("update-check", safe(() => updater.check()));
 ipcMain.handle("update-download", safe((e) => updater.download((p) => { try { e.sender.send("update-progress", p); } catch {} })));
 ipcMain.handle("update-install", safe(async (_e, relaunch) => {
-  // Closes only once the helper that installs it is running.
-  const r = await updater.install(!!relaunch);
+  // The update is saved already; restarting starts it.
+  const r = updater.install(!!relaunch);
   // The UI has already saved or asked about unsaved changes.
-  if (r.ok) { allowClose = true; setTimeout(() => app.quit(), 50); }
+  if (r.ok && relaunch) { allowClose = true; app.relaunch(); setTimeout(() => app.quit(), 50); }
   return r;
 }));
 ipcMain.handle("update-on-quit", safe(() => updater.installOnQuit()));
@@ -248,11 +258,4 @@ app.whenReady().then(() => {
 });
 
 app.on("window-all-closed", () => app.quit());
-// An update chosen for "when I close the app": start its helper first.
-let installingOnQuit = false;
-app.on("will-quit", (e) => {
-  if (installingOnQuit || !updater.wantsInstallOnQuit()) return;
-  installingOnQuit = true;
-  e.preventDefault();
-  updater.finishOnQuit().catch(() => {}).finally(() => app.exit(0));
-});
+

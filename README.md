@@ -10,7 +10,7 @@ Then extract the zip and double-click **Install Eagles PDF viewer** ([step by st
 
 ![Eagles PDF viewer measuring a services layout drawing at 1:100](docs/screenshot.jpg)
 
-**Current version: 1.13.0** · Windows 10 or 11, 64-bit
+**Current version: 1.13.1** · Windows 10 or 11, 64-bit
 
 - [Install](#install)
 - [Getting started](#getting-started)
@@ -43,19 +43,18 @@ Right-click any PDF in File Explorer and choose **Open with**, then **Choose ano
 
 From version 1.10.0 the app **updates itself**:
 
-> **On 1.10.x?** Those versions download updates but can't install them: after **Restart now** the app closes and doesn't come back. Install 1.11.1 or later once by hand (below); from then on updates install themselves.
-
+> **On 1.10 to 1.13.0?** Those versions installed updates with a separate PowerShell helper that could fail, or be stopped by antivirus software, leaving the app closed. Install 1.13.1 or later once by hand (below). From then on, updates work as described here.
 
 - A few seconds after it starts (and every few hours), it looks for a new version. When there is one, a message says so and a dot appears on the **⋯** button.
 - Click **Update…** on the message, or **⋯ → Update to version …**, to see what's new and choose **Update now**. You can also check yourself any time with **⋯ → Check for updates**.
-- The update is downloaded (usually about 10 MB) and checked against its SHA-256 fingerprint. Then choose **Restart now**, or **When I close the app** to have it installed when you close Eagles. It reopens by itself after a restart.
-- Your settings, signatures, shortcuts, toolbar and open PDFs are kept. If a future version needs a new app runtime, the installer window opens to finish the update.
-- The app closes only once its installer helper is running, and the next start says whether the update took. If an update ever can't install itself, a message says so, shows what happened, and offers the installer (**Get the installer**). Nothing is changed in that case.
+- The update is downloaded (usually about 10 MB), checked against its SHA-256 fingerprint and saved in the app's data folder. Then choose **Restart now**, or **Later** to have it start the next time you open the app.
+- Nothing else runs to install it, and the installed program files aren't changed: the app simply starts the newest version it has. If a new version ever fails to start (twice), the app goes back to the one before by itself and tells you what happened.
+- Your settings, signatures, shortcuts, toolbar and open PDFs are kept. If a future version needs a new app runtime, the update window offers the installer instead.
 - To stop it looking by itself, untick **Look for updates automatically** in the update window.
 
 Updates come from this repository's [`downloads`](downloads) folder: [`latest.json`](downloads/latest.json) names the newest version and its fingerprint, and the installer zip it points to holds the app.
 
-Before 1.11.1, or to reinstall: download the new `EaglesPDF-Setup.zip` and run its **Install Eagles PDF viewer** the same way. Your settings, drawing scales and last-opened file are kept.
+To reinstall, or before 1.13.1: download the new `EaglesPDF-Setup.zip` and run its **Install Eagles PDF viewer** the same way. Your settings, drawing scales and last-opened file are kept. The installer puts the new version together next to the old one and only swaps them when that worked, so a failed install never leaves a half-removed app.
 
 ### Uninstall
 
@@ -421,6 +420,8 @@ These keys always do the same thing in their situation:
 | Problem | What to do |
 |---|---|
 | *"Windows protected your PC"* when running Setup | Click **More info**, then **Run anyway**. The app isn't code-signed. |
+| Setup says *Access to the path is denied* or *Windows would not let go of the installed version* | Something still has the app's files open: the app (perhaps stuck after a crash), or your antivirus checking it. **Restart your PC**, then run **Install Eagles PDF viewer** again from a freshly extracted zip. From 1.13.1, setup closes the app itself and never leaves a half-removed app. If it still fails, open **Windows Security → Virus & threat protection → Protection history** to see whether something was blocked. |
+| **Install Eagles PDF viewer** disappears from the extracted folder, or its window closes at once | Your antivirus may have removed it: see **Windows Security → Protection history**. You can also run setup directly: open the **files** folder, right-click **setup.ps1** → **Run with PowerShell**. |
 | *Couldn't check for updates* | The app needs the internet and access to `raw.githubusercontent.com`. Try **⋯ → Check for updates** again later, or download the installer with the link at the top of this page. |
 | Can't find **Install Eagles PDF viewer** after extracting | Make sure you extracted `EaglesPDF-Setup.zip` (the installer), not the repository's source-code zip. If it's still missing, use **files → setup → Run with PowerShell** as described in [Install](#install). |
 | Setup says it couldn't download, or the safety check failed | Check your internet connection and run **Install Eagles PDF viewer** again. If your network blocks github.com, use `EaglesPDF-win-x64.zip` and `Install.cmd` instead (see [Other ways to install](#other-ways-to-install)). |
@@ -455,7 +456,8 @@ Eagles PDF viewer is an [Electron](https://www.electronjs.org/) app that renders
 | `app/pages.js` | The Pages panel: virtualized thumbnails (rendered by the render workers only when the page view is idle, straight from the page), the current-page highlight, page names, selection, drag (grip, or press and hold) to reorder or onto another open PDF to copy. It follows the PDF in use and keeps each open PDF's thumbnails. |
 | `app/ocr.js` | Text recognition with Tesseract.js (bundled in `app/vendor/tesseract/`: the SIMD build of the LSTM engine and the English `best_int` model, so it works offline): one recognizer in its own worker, started on first use and stopped after a minute idle; words with their boxes and baselines. Recognized pages get the words as invisible text (render mode 3, Helvetica, each word stretched to its box, a line's words sharing one size and joined by spaces) through a page change, so it's one undo step. |
 | `app/inkgeom.js` | Pressure strokes: width from pen pressure and the stroke's outline, shared by the viewer and the engine. |
-| `electron/updater.js` | Automatic updates: reads `downloads/latest.json` from this repository, downloads the installer zip and checks its SHA-256, takes the app (`files/app.asar`) out of it (or, for a new Electron runtime, runs the installer), and swaps `resources\app.asar` with a small PowerShell helper once the app has closed. The helper is started through a short-lived PowerShell (`Start-Process`), so it isn't tied to the app; the app closes only after the helper has written `started <token>` to `update.log` (in the app's data folder), every step is logged there, and the next start reports whether the update took (`update-pending.json`). |
+| `electron/updater.js` | Automatic updates: reads `downloads/latest.json` from this repository, downloads the installer zip and checks its SHA-256, takes the app (`files/app.asar`) out of it and saves it in the data folder (`versions.js`); **Restart now** is `app.relaunch()`. No other program runs and the installed files aren't touched. A version that needs a new Electron runtime points to the installer. Every step goes to `update.log` in the app's data folder, and the next start reports whether the update took (`update-pending.json`). |
+| `electron/boot.js`, `electron/versions.js` | The entry point: starts the newest app on the PC, an update saved in `%APPDATA%\Eagles PDF viewer\versions\app-<version>.asar` (with the Electron runtime it needs in `app-<version>.json`) or the installed `resources\app.asar`. An update is on trial until its window loads; one that fails to come up twice, or can't be read, is set aside (`boot.json`) and the next one starts. Old copies are tidied (the newest two newer than the installed one are kept). |
 | `electron/fontindex.js` | Finds the installed font file matching a PDF font name, for retyping text in the same font. |
 | `app/main.js` | Toolbar (customizable, sized to fit), dialogs, shortcuts, settings, scales, the open/save flow and autosave, snip, copy and paste, search, and the open PDFs (panes) side by side. |
 | `electron/` | Desktop shell: `app://` protocol, file IPC, clipboard, folder watcher, single instance, and Windows title bar. |
