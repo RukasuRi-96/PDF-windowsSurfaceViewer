@@ -2,17 +2,17 @@ EAGLES PDF VIEWER  -  fast touch & pen PDF reader for Windows
 =============================================================
 
 INSTALL
-  1. Right-click EaglesPDF-Setup.zip > "Extract All..." > Extract.
-  2. In the folder that opens, double-click  Install Eagles PDF viewer
-     (its full name is "Install Eagles PDF viewer.cmd"; Windows usually hides
-      the ".cmd" ending). Leave the "files" folder next to it.
-     If Windows says "Windows protected your PC", click "More info"
-     > "Run anyway". The app isn't code-signed.
-  3. Setup downloads the app runtime (about 160 MB) straight from
-     Electron's official GitHub releases, checks its SHA-256 fingerprint,
-     and installs everything to  %LOCALAPPDATA%\Programs\Eagles PDF viewer.
-     It takes a minute or two, then Eagles PDF viewer opens by itself and is
-     on your Start menu and Desktop. No admin rights are needed.
+  Download EaglesPDF-Setup.exe from
+  github.com/RukasuRi-96/PDF-windowsSurfaceViewer and run it. If Windows
+  says "Windows protected your PC", click "More info" > "Run anyway" (the
+  app isn't code-signed). Click Install: setup downloads the app runtime
+  (about 160 MB) from Electron's official GitHub releases, checks its
+  SHA-256 fingerprint and installs the app for you only (no admin rights)
+  in  %LOCALAPPDATA%\Programs\Eagles PDF viewer, with a Start menu
+  shortcut, "Open with" for PDFs and an entry in Settings > Apps.
+
+  This folder (the complete app) also runs as it is: double-click
+  EaglesPDF.exe. It isn't on the Start menu or in "Open with" then.
 
 UPDATES
   The app updates itself. When a new version is out it tells you (and
@@ -24,25 +24,14 @@ UPDATES
   start, the app goes back to the previous one and says so. Your
   settings, signatures and PDFs are kept. Updates come from
   github.com/RukasuRi-96/PDF-windowsSurfaceViewer.
-  Versions 1.10 to 1.13.0 installed updates differently: install 1.13.1
-  or later once with the installer.
-  You can also run a new "Install Eagles PDF viewer" the same way. It
-  closes the app, sets up the new version next to the old one and only
-  then swaps them. If setup says Windows won't let go of the installed
-  version, restart your PC and run it again. If you had "Inkleaf PDF"
-  (this app's earlier name), setup replaces it and keeps its settings.
+  Running a new EaglesPDF-Setup.exe updates the app too. It closes the
+  app, sets up the new version next to the old one and only then swaps
+  them. If setup says Windows won't let go of the installed version,
+  restart your PC and run it again.
 
-  If "Install Eagles PDF viewer" is missing (some antivirus or company
-  policies remove .cmd files), open the "files" folder, right-click
-  "setup" (setup.ps1) and choose "Run with PowerShell".
-
-  If Windows Security removes a file or says it is a threat: the app is
-  not code-signed and its installer is a script, so antivirus judges it
-  by behaviour. Versions 1.10 to 1.13.0 also installed updates with a
-  hidden PowerShell helper, which often looks like malware; 1.13.1 and
-  later don't. See Windows Security > Virus & threat protection >
-  Protection history for what was flagged. On a work PC, ask your IT
-  team before allowing anything.
+UNINSTALL
+  Settings > Apps > Installed apps > Eagles PDF viewer > Uninstall. It
+  asks whether to remove your settings too; your PDFs are not touched.
 
 FIRST RUN
   Click "Open folder" and pick the folder where your PDFs live.

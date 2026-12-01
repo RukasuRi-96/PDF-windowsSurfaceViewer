@@ -2746,7 +2746,7 @@ async function updateDialog() {
         ? r.changes.map((c) => `<div class="upd-ver">Version ${esc(c.version)}</div><ul class="upd-notes">${c.notes.map((n) => `<li>${esc(n)}</li>`).join("")}</ul>`).join("")
         : r.notes.length ? `<ul class="upd-notes">${r.notes.map((n) => `<li>${esc(n)}</li>`).join("")}</ul>` : "") +
       (r.kind === "setup"
-        ? `<p class="hint">This version needs a new app runtime, so it's installed with the installer: download EaglesPDF-Setup.zip, extract it and double-click <b>Install Eagles PDF viewer</b>. Your settings, signatures, shortcuts and PDFs are kept.</p>`
+        ? `<p class="hint">This version needs a new app runtime, so it's installed with the installer: download <b>EaglesPDF-Setup.exe</b> and run it. Your settings, signatures, shortcuts and PDFs are kept.</p>`
         : `<p class="hint">The download${mb} is checked before it's used. Your settings, signatures, shortcuts and PDFs are kept.</p>`) + autoUpdateBox(),
     buttons: [{ id: "later", label: "Later" }, r.kind === "setup" ? { id: "dl", label: "Get the installer", primary: true } : { id: "go", label: "Update now", primary: true }],
     collect: readAuto,
@@ -2807,7 +2807,7 @@ async function updateFailedDialog(v, log = []) {
   const res = await dialog({
     title: "The update didn't install",
     html: `<p>Version ${esc(v || "")} didn't start, so you're on version ${esc(host.version || "")}. Your files weren't changed. ` +
-      `You can install it with the installer instead: download EaglesPDF-Setup.zip, extract it and double-click <b>Install Eagles PDF viewer</b>. Your settings, signatures, shortcuts and PDFs are kept.</p>` +
+      `You can install it with the installer instead: download <b>EaglesPDF-Setup.exe</b> and run it. Your settings, signatures, shortcuts and PDFs are kept.</p>` +
       (log.length ? `<div class="hint">What happened:</div><pre class="upd-log">${esc(log.join("\n"))}</pre>` : ""),
     buttons: [{ id: "close", label: "Close" }, { id: "dl", label: "Get the installer", primary: true }],
   });

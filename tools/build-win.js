@@ -1,4 +1,7 @@
-// Builds the Windows app: dist/EaglesPDF-win-<arch>/ and a .zip of it.
+// Builds the Windows app: dist/EaglesPDF-win-<arch>/ and a .zip of it; for
+// x64 also the installer, dist/EaglesPDF-Setup.exe (needs Go and go-winres:
+// go install github.com/tc-hib/go-winres@v0.3.3), and the update the
+// installed app downloads, dist/EaglesPDF-App.zip.
 // usage: node tools/build-win.js [x64|arm64]
 const fs = require("fs");
 const path = require("path");
@@ -19,6 +22,17 @@ function copyDir(src, dst) {
     if (e.isDirectory()) copyDir(s, d);
     else fs.copyFileSync(s, d);
   }
+}
+
+// A program: on PATH, or one of the given places.
+function findTool(name, places = [], hint) {
+  const exts = process.platform === "win32" ? [".exe", ""] : [""];
+  for (const d of (process.env.PATH || "").split(path.delimiter)) for (const e of exts) {
+    const p = path.join(d, name + e);
+    if (d && fs.existsSync(p)) return p;
+  }
+  for (const p of places) if (fs.existsSync(p)) return p;
+  throw new Error(hint || name + " not found");
 }
 
 function findCachedElectronZip(name) {
@@ -73,11 +87,8 @@ function findCachedElectronZip(name) {
   const loc = path.join(outDir, "locales");
   for (const f of fs.readdirSync(loc)) if (!/^en-(US|GB)\.pak$/.test(f)) fs.rmSync(path.join(loc, f));
 
-  // 4. Installer scripts + readme.
-  for (const f of ["Install.cmd", "Uninstall.cmd", "README.txt"]) {
-    const txt = fs.readFileSync(path.join(ROOT, "windows", f), "utf8").replace("__APP_VERSION__", pkg.version).replace(/\r?\n/g, "\r\n");
-    fs.writeFileSync(path.join(outDir, f), txt);
-  }
+  // 4. Readme (this folder runs as it is: EaglesPDF.exe).
+  fs.writeFileSync(path.join(outDir, "README.txt"), fs.readFileSync(path.join(ROOT, "windows", "README.txt"), "utf8").replace("__APP_VERSION__", pkg.version).replace(/\r?\n/g, "\r\n"));
 
   const lic = path.join(outDir, "licenses");
   fs.mkdirSync(lic, { recursive: true });
@@ -98,30 +109,53 @@ function findCachedElectronZip(name) {
   fs.rmSync(STAGE, { recursive: true, force: true });
   console.log("Built", zip, (fs.statSync(zip).size / 1e6).toFixed(1) + " MB");
 
-  // 6. Small setup package: the app (app.asar) + a script that fetches the
-  //    official Electron runtime from GitHub on the target PC and verifies it.
-  //    Flat layout, so "Extract All" shows one thing to double-click:
-  //      Install Eagles PDF viewer.cmd   README.txt   files\ (app.asar, setup.ps1, ...)
+  // 6. The installer, EaglesPDF-Setup.exe (installer/, Go): a Windows
+  //    program with the app inside; on the PC it fetches the official
+  //    Electron runtime from GitHub and checks its SHA-256. And the update
+  //    the installed app downloads: a zip with only files/app.asar.
   if (arch === "x64") {
     const cacheZip = findCachedElectronZip(`electron-v${electronVersion}-win32-x64.zip`);
-    const sha = require("crypto").createHash("sha256").update(fs.readFileSync(cacheZip)).digest("hex");
-    const setupName = "EaglesPDF-Setup";
-    const sdir = path.join(DIST, setupName);
-    fs.rmSync(sdir, { recursive: true, force: true });
-    const files = path.join(sdir, "files");
-    fs.mkdirSync(files, { recursive: true });
-    fs.copyFileSync(path.join(final, "resources", "app.asar"), path.join(files, "app.asar"));
-    fs.copyFileSync(path.join(ROOT, "electron", "icon.ico"), path.join(files, "icon.ico"));
-    copyDir(path.join(final, "licenses"), path.join(files, "licenses"));
-    const place = { "Setup.cmd": "Install Eagles PDF viewer.cmd", "README.txt": "README.txt", "setup.ps1": "files/setup.ps1", "Uninstall.cmd": "files/Uninstall.cmd" };
-    for (const [f, to] of Object.entries(place)) {
-      let txt = fs.readFileSync(path.join(ROOT, "windows", f), "utf8");
-      txt = txt.replace("__APP_VERSION__", pkg.version).replace("__ELECTRON_VERSION__", electronVersion).replace("__ELECTRON_SHA256__", sha);
-      fs.writeFileSync(path.join(sdir, to), txt.replace(/\r?\n/g, "\r\n"));
-    }
-    const szip = path.join(DIST, `${setupName}.zip`);
-    fs.rmSync(szip, { force: true });
-    execFileSync("zip", ["-q", "-r", "-9", szip, "."], { cwd: sdir });
-    console.log("Built", szip, (fs.statSync(szip).size / 1e6).toFixed(1) + " MB", "(electron sha256 " + sha + ")");
+    const zipBytes = fs.readFileSync(cacheZip);
+    const sha = require("crypto").createHash("sha256").update(zipBytes).digest("hex");
+    const INST = path.join(ROOT, "installer");
+    const pay = path.join(INST, "payload");
+    fs.rmSync(pay, { recursive: true, force: true });
+    fs.mkdirSync(pay, { recursive: true });
+    fs.writeFileSync(path.join(pay, "config.json"), JSON.stringify({
+      version: pkg.version, electron: electronVersion,
+      electronUrl: `https://github.com/electron/electron/releases/download/v${electronVersion}/electron-v${electronVersion}-win32-x64.zip`,
+      electronSha256: sha, electronSize: zipBytes.length,
+    }, null, 2));
+    const asar = fs.readFileSync(path.join(final, "resources", "app.asar"));
+    fs.writeFileSync(path.join(pay, "app.asar.gz"), require("zlib").gzipSync(asar, { level: 9 }));
+    fs.copyFileSync(path.join(ROOT, "electron", "icon.ico"), path.join(pay, "icon.ico"));
+    copyDir(path.join(final, "licenses"), path.join(pay, "licenses"));
+
+    const go = findTool("go", ["/usr/local/go/bin/go"]);
+    const gopath = execFileSync(go, ["env", "GOPATH"], { encoding: "utf8" }).trim();
+    const winres = findTool("go-winres", [path.join(gopath, "bin", "go-winres"), path.join(gopath, "bin", "go-winres.exe")],
+      "go-winres not found: go install github.com/tc-hib/go-winres@v0.3.3");
+    const v4 = pkg.version + ".0";
+    for (const f of fs.readdirSync(INST)) if (f.endsWith(".syso")) fs.rmSync(path.join(INST, f));
+    execFileSync(winres, ["make", "--in", "winres/winres.json", "--arch", "amd64", "--product-version", v4, "--file-version", v4], { cwd: INST, stdio: "inherit" });
+    const exe = path.join(DIST, "EaglesPDF-Setup.exe");
+    fs.rmSync(exe, { force: true });
+    execFileSync(go, ["build", "-trimpath", "-ldflags", "-H windowsgui -s -w -buildid=", "-o", exe, "."], {
+      cwd: INST, stdio: "inherit", env: { ...process.env, GOOS: "windows", GOARCH: "amd64", CGO_ENABLED: "0", GOFLAGS: "-mod=mod" },
+    });
+    console.log("Built", exe, (fs.statSync(exe).size / 1e6).toFixed(1) + " MB", "(electron sha256 " + sha + ")");
+
+    const upd = path.join(DIST, "update");
+    fs.rmSync(upd, { recursive: true, force: true });
+    fs.mkdirSync(path.join(upd, "files"), { recursive: true });
+    fs.writeFileSync(path.join(upd, "files", "app.asar"), asar);
+    const uzip = path.join(DIST, "EaglesPDF-App.zip");
+    fs.rmSync(uzip, { force: true });
+    execFileSync("zip", ["-q", "-r", "-9", "-X", uzip, "files"], { cwd: upd });
+    fs.rmSync(upd, { recursive: true, force: true });
+    // (the script installer of 1.14 and earlier)
+    fs.rmSync(path.join(DIST, "EaglesPDF-Setup"), { recursive: true, force: true });
+    fs.rmSync(path.join(DIST, "EaglesPDF-Setup.zip"), { force: true });
+    console.log("Built", uzip, (fs.statSync(uzip).size / 1e6).toFixed(1) + " MB", "(the update)");
   }
 })().catch((e) => { console.error(e); process.exit(1); });

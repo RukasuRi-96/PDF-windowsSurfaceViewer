@@ -4,13 +4,13 @@
 
 A fast PDF reader and markup app for Windows tablets like the Surface Pro, for touch, pen and mouse. It lists every PDF in a folder (including subfolders) down the left, opens up to four PDFs side by side (each one fully editable), merges PDFs, lets you delete, add, copy in, move and rotate pages, copies any part of a page as a picture you can paste back at the same size, finds words in a PDF, lists every markup, saves by itself if you want, and lets you highlight, write and draw on them, add boxes, arrows, clouds, callouts and text, sign them, copy text, and measure distances and areas on scaled drawings. Draw a lasso round markups (or hold the pen's side button) to move, resize, copy or delete several at once. You can also erase parts of a page or retype a line of its text, and embed your markups so they can no longer be moved. Everything you add is saved into the PDF itself.
 
-### ⬇ [Download Eagles PDF viewer for Windows (EaglesPDF-Setup.zip, 10 MB)](https://github.com/RukasuRi-96/PDF-windowsSurfaceViewer/raw/main/downloads/EaglesPDF-Setup.zip)
+### ⬇ [Download Eagles PDF viewer for Windows (EaglesPDF-Setup.exe, 13 MB)](https://github.com/RukasuRi-96/PDF-windowsSurfaceViewer/raw/main/downloads/EaglesPDF-Setup.exe)
 
-Then extract the zip and double-click **Install Eagles PDF viewer** ([step by step](#install)). The link works without signing in to GitHub, and the installed app keeps itself up to date from this repository. Setup fetches the Electron runtime from Electron's official GitHub releases and checks its fingerprint.
+Then run **EaglesPDF-Setup.exe** and click **Install** ([step by step](#install)). The link works without signing in to GitHub, and the installed app keeps itself up to date from this repository. Setup fetches the Electron runtime from Electron's official GitHub releases and checks its fingerprint.
 
 ![Eagles PDF viewer measuring a services layout drawing at 1:100](docs/screenshot.jpg)
 
-**Current version: 1.14.2** · Windows 10 or 11, 64-bit
+**Current version: 1.15.0** · Windows 10 or 11, 64-bit
 
 - [Install](#install)
 - [Getting started](#getting-started)
@@ -22,18 +22,18 @@ Then extract the zip and double-click **Install Eagles PDF viewer** ([step by st
 
 You need Windows 10 or 11 on a 64-bit Intel or AMD PC, such as a Surface Pro 9 with an Intel Core i5 or i7. You also need an internet connection while setup runs, and you don't need administrator rights.
 
-1. Download **[`EaglesPDF-Setup.zip`](https://github.com/RukasuRi-96/PDF-windowsSurfaceViewer/raw/main/downloads/EaglesPDF-Setup.zip)** (about 10 MB). The link downloads it straight away. You can also find it in the [`downloads` folder](downloads/EaglesPDF-Setup.zip) (click the **Download raw file** button ↓ there). Don't use the green **Code → Download ZIP** button; that gives you the source code, not the installer.
-2. Right-click the zip and choose **Extract All…**, then **Extract**. Setup doesn't work from inside the zip.
-3. The extracted folder holds **Install Eagles PDF viewer**, **README** and a **files** folder. Double-click **Install Eagles PDF viewer**.
-   - Its full name is `Install Eagles PDF viewer.cmd`, but Windows usually hides the `.cmd` ending.
-   - If Windows shows *"Windows protected your PC"*, click **More info**, then **Run anyway**. This appears because the app isn't code-signed.
-   - If **Install Eagles PDF viewer** is missing (some antivirus or company policies remove `.cmd` files), open the **files** folder, right-click **setup** (`setup.ps1`) and choose **Run with PowerShell**.
-4. A setup window opens and does three things:
-   - it downloads the app's runtime (about 160 MB) from Electron's official GitHub releases;
-   - it checks the download's SHA-256 fingerprint;
-   - it installs everything to `%LOCALAPPDATA%\Programs\Eagles PDF viewer`.
+1. Download **[`EaglesPDF-Setup.exe`](https://github.com/RukasuRi-96/PDF-windowsSurfaceViewer/raw/main/downloads/EaglesPDF-Setup.exe)** (about 13 MB). The link downloads it straight away. You can also find it in the [`downloads` folder](downloads/EaglesPDF-Setup.exe) (click the **Download raw file** button ↓ there). Don't use the green **Code → Download ZIP** button; that gives you the source code, not the installer.
+2. Open your **Downloads** folder and double-click **EaglesPDF-Setup** (`EaglesPDF-Setup.exe`).
+   - If Windows shows *"Windows protected your PC"*, click **More info**, then **Run anyway**. This appears because the app isn't code-signed (that needs a paid certificate), so Windows doesn't know it yet.
+3. The setup window says where the app goes. Tick or untick **Put a shortcut on the Desktop**, then click **Install** (**Update** if you have it already). Setup:
+   - closes the app if it's open (it asks first);
+   - downloads the app's runtime (about 160 MB) from Electron's official GitHub releases and checks its SHA-256 fingerprint;
+   - puts the app together next to the installed one and only then swaps them, so a failed install never leaves a half-removed app;
+   - installs it to `%LOCALAPPDATA%\Programs\Eagles PDF viewer`, adds it to the **Start menu**, to **Open with** for PDFs and to **Settings → Apps**.
 
-   This takes a minute or two. Eagles PDF viewer then opens by itself, and it's on your **Start menu** and **Desktop**.
+   This takes a minute or two. Click **Finish** (leave **Open Eagles PDF viewer now** ticked to start it).
+
+Setup is one program: it runs no scripts or PowerShell, starts nothing but the app itself (when you tick **Open Eagles PDF viewer now**), and changes nothing outside your own user account.
 
 ### Make it your default PDF app (optional)
 
@@ -47,27 +47,27 @@ From version 1.10.0 the app **updates itself**:
 
 - A few seconds after it starts (and every few hours), it looks for a new version. When there is one, a message says so and a dot appears on the **⋯** button.
 - Click **Update…** on the message, or **⋯ → Update to version …**, to see what's new and choose **Update now**. You can also check yourself any time with **⋯ → Check for updates**.
-- The update is downloaded (usually about 10 MB), checked against its SHA-256 fingerprint and saved in the app's data folder. Then choose **Restart now**, or **Later** to have it start the next time you open the app.
+- The update is downloaded (about 10 MB), checked against its SHA-256 fingerprint and saved in the app's data folder. Then choose **Restart now**, or **Later** to have it start the next time you open the app.
 - Nothing else runs to install it, and the installed program files aren't changed: the app simply starts the newest version it has. If a new version ever fails to start (twice), the app goes back to the one before by itself and tells you what happened.
 - Your settings, signatures, shortcuts, toolbar and open PDFs are kept. If a future version needs a new app runtime, the update window offers the installer instead.
 - To stop it looking by itself, untick **Look for updates automatically** in the update window.
 
-Updates come from this repository's [`downloads`](downloads) folder: [`latest.json`](downloads/latest.json) names the newest version and its fingerprint, and the installer zip it points to holds the app.
+Updates come from this repository's [`downloads`](downloads) folder: [`latest.json`](downloads/latest.json) names the newest version and its fingerprint, and the zip it points to holds the app.
 
-To reinstall, or before 1.13.1: download the new `EaglesPDF-Setup.zip` and run its **Install Eagles PDF viewer** the same way. Your settings, drawing scales and last-opened file are kept. The installer puts the new version together next to the old one and only swaps them when that worked, so a failed install never leaves a half-removed app.
+To reinstall, or before 1.13.1: download the new `EaglesPDF-Setup.exe` and run it the same way. Your settings, drawing scales and last-opened file are kept. (Versions up to 1.14.2 came as a zip with **Install Eagles PDF viewer**; running `EaglesPDF-Setup.exe` once replaces that install, including its uninstaller.)
 
 ### Uninstall
 
-Go to **Settings**, then **Apps**, then **Installed apps**. Click **⋯** next to **Eagles PDF viewer** and choose **Uninstall**. If it isn't listed there, run **Uninstall.cmd** from the **files** folder of the extracted `EaglesPDF-Setup.zip` instead (the same one is in the app's folder).
+Go to **Settings**, then **Apps**, then **Installed apps**. Click **⋯** next to **Eagles PDF viewer** and choose **Uninstall**. (You can also double-click **Uninstall Eagles PDF viewer** in the app's folder, `%LOCALAPPDATA%\Programs\Eagles PDF viewer`.)
 
-The uninstaller closes the app and removes it, its Start menu and Desktop shortcuts, its *Open with* entry, its entry in Settings and any saved updates. It asks whether to remove your settings, signatures and keyboard shortcuts too (answer **Y** for a complete removal). It says *Eagles PDF viewer has been removed* only once the app's folder is really gone; if Windows wouldn't let go of a file, it says so: restart your PC and run it again. Your PDFs are never touched. A pin on the taskbar or Start isn't removed by any uninstaller: right-click it and choose **Unpin**.
+A window asks whether to remove your settings, signatures and keyboard shortcuts too (tick the box for a complete removal), then closes the app (it asks first) and removes it, its Start menu and Desktop shortcuts, its *Open with* entry, its entry in Settings and any saved updates. It says *Eagles PDF viewer has been removed* only once the app's folder is really gone; if Windows wouldn't let go of a file, it says so: restart your PC and remove it again. Your PDFs are never touched. A pin on the taskbar or Start isn't removed by any uninstaller: right-click it and choose **Unpin**.
 
 To remove everything by hand: close the app, then delete these folders (paste each into File Explorer's address bar to find it): `%LOCALAPPDATA%\Programs\Eagles PDF viewer` (the app) and `%APPDATA%\Eagles PDF viewer` (settings, signatures, saved updates), and the **Eagles PDF viewer** shortcuts on the Desktop and in the Start menu.
 
 ### Other ways to install
 
-- **No internet during setup, or GitHub is blocked on your network:** use the complete package **`EaglesPDF-win-x64.zip`** (about 150 MB) from the [Releases page](https://github.com/RukasuRi-96/PDF-windowsSurfaceViewer/releases) once it has been published there (see [Publish a version](#publish-a-version)), or build it yourself (see [Build the Windows app](#build-the-windows-app)). It already contains the runtime. Extract it and double-click **`Install.cmd`**.
-- **Surface Pro 9 with 5G (Microsoft SQ3, ARM):** the x64 version runs through Windows 11's built-in emulation. For full speed, build the ARM version (`node tools/build-win.js arm64`, see [Build the Windows app](#build-the-windows-app)) and install it with `Install.cmd`.
+- **No internet during setup, or GitHub is blocked on your network:** on another network, download the runtime zip setup uses, `electron-v44.9.3-win32-x64.zip` (the version is `electron` in [`latest.json`](downloads/latest.json)), from [Electron's releases](https://github.com/electron/electron/releases/tag/v44.9.3), and put it in the same folder as `EaglesPDF-Setup.exe`. Setup uses it instead of downloading (after the same fingerprint check). Or use the complete app, **`EaglesPDF-win-x64.zip`** (about 150 MB), once it's on the [Releases page](https://github.com/RukasuRi-96/PDF-windowsSurfaceViewer/releases) or after building it yourself (see [Build the Windows app](#build-the-windows-app)): extract it and run **EaglesPDF.exe** from that folder (it isn't on the Start menu then).
+- **Surface Pro 9 with 5G (Microsoft SQ3, ARM):** the x64 version runs through Windows 11's built-in emulation. For full speed, build the ARM version (`node tools/build-win.js arm64`, see [Build the Windows app](#build-the-windows-app)) and run **EaglesPDF.exe** from its folder.
 
 ## Getting started
 
@@ -432,13 +432,12 @@ These keys always do the same thing in their situation:
 | Problem | What to do |
 |---|---|
 | *"Windows protected your PC"* when running Setup | Click **More info**, then **Run anyway**. The app isn't code-signed. |
-| Setup says *Access to the path is denied* or *Windows would not let go of the installed version* | Something still has the app's files open: the app (perhaps stuck after a crash), or your antivirus checking it. **Restart your PC**, then run **Install Eagles PDF viewer** again from a freshly extracted zip. From 1.13.1, setup closes the app itself and never leaves a half-removed app. If it still fails, open **Windows Security → Virus & threat protection → Protection history** to see whether something was blocked. |
+| Setup says *Access to the path is denied* or *Windows wouldn't let go of the installed version* | Something still has the app's files open: the app (perhaps stuck after a crash), or your antivirus checking it. **Restart your PC**, then run **EaglesPDF-Setup.exe** again. Setup closes the app itself (it asks first) and never leaves a half-removed app. If it still fails, open **Windows Security → Virus & threat protection → Protection history** to see whether something was blocked. |
 | The app shows Electron's icon on the taskbar, or *Electron* in Task Manager | The app runs on Electron's own program file, which has Electron's icon and name. From 1.14.2 the app shows its own icon on the taskbar and in *Open with*. If you pinned it to the taskbar before 1.14.2, unpin that pin and pin it again from the Start menu. Task Manager still says *Electron*. |
-| Windows Security says a file is a threat, removes it, or you need permission to copy it | The app isn't code-signed (that needs a paid certificate), and its installer is a script that downloads the app runtime from GitHub and starts PowerShell, so antivirus software judges it by how it behaves. Versions 1.10 to 1.13.0 also installed updates with a hidden PowerShell helper, which looks like malware to many antivirus programs; from 1.13.1 the app runs no other programs, and from 1.14.1 the installer avoids the other patterns that are typically flagged. Open **Windows Security → Virus & threat protection → Protection history** to see what was flagged and the threat name. On a work PC, ask your IT team before allowing anything. To check a download is genuine, compare its SHA-256 (`Get-FileHash EaglesPDF-Setup.zip` in PowerShell) with `sha256` in [`latest.json`](downloads/latest.json). |
-| **Install Eagles PDF viewer** disappears from the extracted folder, or its window closes at once | Your antivirus may have removed it: see **Windows Security → Protection history**. You can also run setup directly: open the **files** folder, right-click **setup.ps1** → **Run with PowerShell**. |
+| Windows Security or your antivirus says a file is a threat, or removes it | The app and its setup aren't code-signed (that needs a paid certificate), so antivirus software judges them by how they behave, and a new program nobody has run yet is sometimes flagged by mistake. Up to 1.14.2 the installer was a script that started PowerShell, which antivirus programs often flag; from 1.15.0 setup is one program (`EaglesPDF-Setup.exe`) that runs no scripts or PowerShell, and from 1.13.1 the app runs no other programs. Open **Windows Security → Virus & threat protection → Protection history** (or your antivirus's quarantine) to see what was flagged and the threat name. On a work PC, ask your IT team before allowing anything. To check a download is genuine, compare its SHA-256 (`Get-FileHash EaglesPDF-Setup.exe` in PowerShell) with `installer` → `sha256` in [`latest.json`](downloads/latest.json); you can also report a wrong detection to your antivirus maker as a false positive. |
 | *Couldn't check for updates* | The app needs the internet and access to `raw.githubusercontent.com`. Try **⋯ → Check for updates** again later, or download the installer with the link at the top of this page. |
-| Can't find **Install Eagles PDF viewer** after extracting | Make sure you extracted `EaglesPDF-Setup.zip` (the installer), not the repository's source-code zip. If it's still missing, use **files → setup → Run with PowerShell** as described in [Install](#install). |
-| Setup says it couldn't download, or the safety check failed | Check your internet connection and run **Install Eagles PDF viewer** again. If your network blocks github.com, use `EaglesPDF-win-x64.zip` and `Install.cmd` instead (see [Other ways to install](#other-ways-to-install)). |
+| Setup says it couldn't download, or the safety check failed | Check your internet connection and click **Try again** (a download that finished is kept, so it isn't downloaded twice). Setup uses Windows' own proxy settings. If your network blocks github.com, see [Other ways to install](#other-ways-to-install). |
+| Eagles PDF viewer isn't in **Settings → Apps** (an install from before 1.15.0 whose uninstaller was removed by antivirus) | Run **EaglesPDF-Setup.exe** once: it replaces that install and its uninstaller. Then uninstall from Settings as usual. |
 | *"Couldn't save"* | The file may be open in another app, or in a read-only or locked folder. Use **Save as…** to save a copy somewhere else. |
 | Measurements look wrong | Check the scale on the measuring bar. *Scale not set* means 1:1 (real paper size). Set the scale or calibrate. |
 | Some of the paper is still visible around a signature | Tap the Signature tool, add the image again, and move **Remove background** further right. Photos with shadows usually need more. |
@@ -471,12 +470,13 @@ Eagles PDF viewer is an [Electron](https://www.electronjs.org/) app that renders
 | `app/ocr.js` | Text recognition with Tesseract.js (bundled in `app/vendor/tesseract/`: the SIMD build of the LSTM engine and the English `best_int` model, so it works offline): one recognizer in its own worker, started on first use and stopped after a minute idle; words with their boxes and baselines. Recognized pages get the words as invisible text (render mode 3, Helvetica, each word stretched to its box, a line's words sharing one size and joined by spaces) through a page change, so it's one undo step. |
 | Links | The edit worker lists each page's links (`links`: MuPDF link annotations, resolved to a page and point in this PDF, another file, or a web/e-mail address, plus web and e-mail addresses found in the page text); the viewer loads them with each page and hit-tests taps and clicks (`linkUnder`). The main process opens only `http(s):` and `mailto:` addresses (`open-external`). |
 | `app/inkgeom.js` | Pressure strokes: width from pen pressure and the stroke's outline, shared by the viewer and the engine. |
-| `electron/updater.js` | Automatic updates: reads `downloads/latest.json` from this repository, downloads the installer zip and checks its SHA-256, takes the app (`files/app.asar`) out of it and saves it in the data folder (`versions.js`); **Restart now** is `app.relaunch()`. No other program runs and the installed files aren't touched. A version that needs a new Electron runtime points to the installer. Every step goes to `update.log` in the app's data folder, and the next start reports whether the update took (`update-pending.json`). |
+| `electron/updater.js` | Automatic updates: reads `downloads/latest.json` from this repository, downloads the update zip and checks its SHA-256, takes the app (`files/app.asar`) out of it and saves it in the data folder (`versions.js`); **Restart now** is `app.relaunch()`. No other program runs and the installed files aren't touched. A version that needs a new Electron runtime points to the installer. Every step goes to `update.log` in the app's data folder, and the next start reports whether the update took (`update-pending.json`). |
 | `electron/boot.js`, `electron/versions.js` | The entry point: starts the newest app on the PC, an update saved in `%APPDATA%\Eagles PDF viewer\versions\app-<version>.asar` (with the Electron runtime it needs in `app-<version>.json`) or the installed `resources\app.asar`. An update is on trial until its window loads; one that fails to come up twice, or can't be read, is set aside (`boot.json`) and the next one starts. Old copies are tidied (the newest two newer than the installed one are kept). |
 | `electron/fontindex.js` | Finds the installed font file matching a PDF font name, for retyping text in the same font. |
 | `app/main.js` | Toolbar (customizable, sized to fit), dialogs, shortcuts, settings, scales, the open/save flow and autosave, snip, copy and paste, search, and the open PDFs (panes) side by side. |
 | `electron/` | Desktop shell: `app://` protocol, file IPC, clipboard, folder watcher, single instance, and Windows title bar. |
-| `windows/` | Installer scripts (`Setup.cmd`, shipped as `Install Eagles PDF viewer.cmd`, plus `setup.ps1` for the small package; `Install.cmd` for the full zip) and the readme that ships with them. |
+| `installer/` | The installer and uninstaller, `EaglesPDF-Setup.exe`, in Go (no other programs or scripts). `core.go` (tested on any system, `core_test.go`): download the Electron runtime and check its SHA-256 (or use the runtime's zip next to the setup), unpack it next to the install folder, put the app in (`electron.exe` becomes `EaglesPDF.exe`; app, icon, licenses, uninstaller), swap it in for the old version. `win.go`: the setup window (Win32), the download through WinHTTP (Windows' proxy settings and certificates), closing the running app (it asks first), the registry entries under the current user (Settings → Apps, *Open with*) and the shortcuts (with the app's AppUserModelID); with `--uninstall` (Settings → Apps), it runs from a copy in `%TEMP%` and removes all of that. `winres/winres.json`: icon, version info and manifest (no administrator rights, DPI aware). `payload/` is made by the build: the app (`app.asar.gz`), icon, licenses and `config.json` (version, the runtime's address, size and SHA-256). |
+| `windows/README.txt` | The readme that ships with the complete app (`EaglesPDF-win-x64.zip`). |
 | `tools/devserver.js` | Runs the same UI in a normal browser for testing. |
 
 Shapes are standard annotations: box and cloud are `Square` (the cloud uses the PDF's cloudy border effect), line and arrow are `Line`, text and callout are `FreeText` (the callout uses the `FreeTextCallout` intent with a callout line), and signatures are `Stamp` annotations with a transparent image. Each one the app creates carries an `InkleafShape` key (internal keys keep the app's earlier name, Inkleaf, so files marked up with older versions keep working). The viewer draws those from MuPDF's own SVG of the saved appearance, so what you see is exactly what other apps see. Text boxes are sized to the number of lines MuPDF wraps the text into.
@@ -514,7 +514,7 @@ npm run dev                             # or run the UI in a browser at http://l
 
 ### Build the Windows app
 
-This works on Windows, macOS or Linux; it needs `zip` on the PATH.
+This works on Windows, macOS or Linux; it needs `zip` on the PATH, and for the installer [Go](https://go.dev/dl/) 1.21 or later and go-winres (`go install github.com/tc-hib/go-winres@v0.3.3`).
 
 ```bash
 npm run build:win               # x64
@@ -523,8 +523,9 @@ node tools/build-win.js arm64   # ARM (Surface Pro with Microsoft SQ chips)
 
 The x64 build produces:
 
-- `dist/EaglesPDF-Setup.zip`: the small installer. It holds `Install Eagles PDF viewer.cmd` (built from `windows/Setup.cmd`), `README.txt`, and a `files` folder with the app and `setup.ps1`. The runtime is downloaded and verified during setup.
-- `dist/EaglesPDF-win-x64.zip`: the full app with the runtime included (`Install.cmd`).
+- `dist/EaglesPDF-Setup.exe`: the installer (`installer/`, built for Windows from any system). It holds the app; the runtime is downloaded and verified during setup.
+- `dist/EaglesPDF-App.zip`: the update the installed app downloads (`files/app.asar` only).
+- `dist/EaglesPDF-win-x64.zip`: the complete app with the runtime included (runs from its folder: `EaglesPDF.exe`).
 
 The ARM build produces `dist/EaglesPDF-win-arm64.zip` only.
 
@@ -532,12 +533,12 @@ The ARM build produces `dist/EaglesPDF-win-arm64.zip` only.
 
 1. Add a `## <version>` section with a few `- ` lines to [`CHANGELOG.md`](CHANGELOG.md) (they're shown in the app's update window), and raise `version` in `package.json`.
 2. Build: `node tools/build-win.js x64`.
-3. Release: `node tools/release.js`. It puts the installer in [`downloads/`](downloads) (`EaglesPDF-Setup.zip`, the download link, and `updates/EaglesPDF-Setup-<version>.zip`, the same file under its version for updates; git stores it once, and the two newest are kept), and writes [`downloads/latest.json`](downloads/latest.json): the version, the notes of the last few versions, the update's address, size and SHA-256.
+3. Release: `node tools/release.js`. It puts the installer in [`downloads/`](downloads) (`EaglesPDF-Setup.exe`, the download link) and the update in `downloads/updates/EaglesPDF-App-<version>.zip` (the two newest are kept), and writes [`downloads/latest.json`](downloads/latest.json): the version, the notes of the last few versions, the update's address, size and SHA-256 (`setup`, the name older apps read), and the installer's (`installer`).
 4. Commit and push to `main`. Installed apps find the new version within a few hours, or straight away with **⋯ → Check for updates**.
 
 If the files ever have to move, add `"feed": "<new address of latest.json>"` to the old `latest.json` for a while: installed apps remember it and look there from then on.
 
-Optional, for the [Releases page](https://github.com/RukasuRi-96/PDF-windowsSurfaceViewer/releases) with both packages (the small installer and the complete 150 MB one): open the **Actions** tab, choose **Build and release**, and click **Run workflow**. GitHub builds both packages on its own servers and publishes them as a release named after the version.
+Optional, for the [Releases page](https://github.com/RukasuRi-96/PDF-windowsSurfaceViewer/releases) with both packages (the installer and the complete 150 MB app): open the **Actions** tab, choose **Build and release**, and click **Run workflow**. GitHub builds both packages on its own servers and publishes them as a release named after the version.
 
 ### Tests
 

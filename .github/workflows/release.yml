@@ -19,11 +19,20 @@ jobs:
         with:
           node-version: 22
 
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.24"
+          cache: false
+
       - name: Install
-        run: npm ci
+        run: |
+          npm ci
+          go install github.com/tc-hib/go-winres@v0.3.3
 
       - name: Build the Windows packages
-        run: node tools/build-win.js x64
+        run: |
+          export PATH="$PATH:$(go env GOPATH)/bin"
+          node tools/build-win.js x64
 
       - name: Publish the release
         env:
@@ -33,13 +42,13 @@ jobs:
           cat > notes.md <<NOTES
           **Eagles PDF viewer $V for Windows 10 and 11 (64-bit).**
 
-          - **EaglesPDF-Setup.zip** (about 5 MB, recommended): extract it and double-click **Install Eagles PDF viewer**. Setup downloads the Electron runtime from Electron's official GitHub releases and checks its fingerprint.
-          - **EaglesPDF-win-x64.zip** (about 150 MB, complete): everything included, for PCs without internet during setup. Extract it and double-click **Install.cmd**.
+          - **EaglesPDF-Setup.exe** (about 13 MB, recommended): run it and click **Install**. Setup downloads the Electron runtime from Electron's official GitHub releases and checks its fingerprint.
+          - **EaglesPDF-win-x64.zip** (about 150 MB, complete): everything included, for PCs without internet. Extract it and run **EaglesPDF.exe** from that folder.
 
           If Windows says "Windows protected your PC", click **More info**, then **Run anyway** (the app isn't code-signed). Your settings are kept when you update.
           NOTES
           if gh release view "v$V" >/dev/null 2>&1; then
-            gh release upload "v$V" dist/EaglesPDF-Setup.zip dist/EaglesPDF-win-x64.zip --clobber
+            gh release upload "v$V" dist/EaglesPDF-Setup.exe dist/EaglesPDF-win-x64.zip --clobber
           else
-            gh release create "v$V" dist/EaglesPDF-Setup.zip dist/EaglesPDF-win-x64.zip --title "Eagles PDF viewer $V" --notes-file notes.md --latest
+            gh release create "v$V" dist/EaglesPDF-Setup.exe dist/EaglesPDF-win-x64.zip --title "Eagles PDF viewer $V" --notes-file notes.md --latest
           fi

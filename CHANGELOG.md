@@ -2,6 +2,11 @@
 
 The first lines under each version are shown in the app's update window.
 
+## 1.15.0
+
+- A real installer: download EaglesPDF-Setup.exe and run it. It shows a setup window with progress, puts the app on the Start menu (and the Desktop if you like), adds it to "Open with" and to Settings > Apps. No zip to extract, no .cmd files and no PowerShell.
+- Uninstall from Settings > Apps > Eagles PDF viewer > Uninstall: a window asks whether to remove your settings too and says when it's done.
+
 ## 1.14.2
 
 - The app shows its own icon on the taskbar (and when pinned) instead of Electron's, and its own name in "Open with". If you pinned it before, unpin it and pin it again.

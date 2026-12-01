@@ -1,12 +1,19 @@
 {
-  "version": "1.14.2",
+  "version": "1.15.0",
   "electron": "44.9.3",
   "date": "2026-12-01",
   "notes": [
-    "The app shows its own icon on the taskbar (and when pinned) instead of Electron's, and its own name in \"Open with\". If you pinned it before, unpin it and pin it again.",
-    "The uninstaller really removes the app: it waits for the app to close, removes the app's folder itself (no hidden background step) and only then says it's removed, or tells you to restart if Windows wouldn't let go of a file. It asks whether to remove your settings too, cleans up after an interrupted install, and no longer uses PowerShell."
+    "A real installer: download EaglesPDF-Setup.exe and run it. It shows a setup window with progress, puts the app on the Start menu (and the Desktop if you like), adds it to \"Open with\" and to Settings > Apps. No zip to extract, no .cmd files and no PowerShell.",
+    "Uninstall from Settings > Apps > Eagles PDF viewer > Uninstall: a window asks whether to remove your settings too and says when it's done."
   ],
   "changes": [
+    {
+      "version": "1.15.0",
+      "notes": [
+        "A real installer: download EaglesPDF-Setup.exe and run it. It shows a setup window with progress, puts the app on the Start menu (and the Desktop if you like), adds it to \"Open with\" and to Settings > Apps. No zip to extract, no .cmd files and no PowerShell.",
+        "Uninstall from Settings > Apps > Eagles PDF viewer > Uninstall: a window asks whether to remove your settings too and says when it's done."
+      ]
+    },
     {
       "version": "1.14.2",
       "notes": [
@@ -77,18 +84,16 @@
         "Updates now come from the app's own GitHub page, github.com/RukasuRi-96/PDF-windowsSurfaceViewer, which is public; the download link there works without signing in.",
         "Updates download the installer and take the app out of it, so each version is a single file."
       ]
-    },
-    {
-      "version": "1.10.1",
-      "notes": [
-        "Updates came from a separate public page (since replaced by the app's own GitHub page in 1.10.2).",
-        "The update window lists what changed in every version since yours."
-      ]
     }
   ],
   "setup": {
-    "url": "https://raw.githubusercontent.com/RukasuRi-96/PDF-windowsSurfaceViewer/main/downloads/updates/EaglesPDF-Setup-1.14.2.zip",
-    "sha256": "bfa9e549b03d5fe2532b4285e8737949b44dc601fbe8a69c2c20260744b543b5",
-    "size": 9638119
+    "url": "https://raw.githubusercontent.com/RukasuRi-96/PDF-windowsSurfaceViewer/main/downloads/updates/EaglesPDF-App-1.15.0.zip",
+    "sha256": "5e86ffff26d9c7afa66933a71d09b6e17bf043780c9a06320bc1c8c95a6a54a5",
+    "size": 9549516
+  },
+  "installer": {
+    "url": "https://raw.githubusercontent.com/RukasuRi-96/PDF-windowsSurfaceViewer/main/downloads/EaglesPDF-Setup.exe",
+    "sha256": "2257ce4a1f31f0f6fe6393e14b07b3d52fa90d7df33c86b6bb039bf04bc96be6",
+    "size": 12811264
   }
 }

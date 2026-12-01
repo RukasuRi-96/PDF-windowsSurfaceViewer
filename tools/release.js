@@ -2,12 +2,12 @@
 // `node tools/build-win.js x64`. Everything goes in downloads/ of this
 // (public) repository; commit and push, and installed apps find it:
 //
-//   downloads/EaglesPDF-Setup.zip                the installer (the download link)
-//   downloads/updates/EaglesPDF-Setup-<v>.zip    the same file, under its version,
-//                                                for updates (git stores it once)
-//   downloads/latest.json                        what installed apps check
+//   downloads/EaglesPDF-Setup.exe               the installer (the download link)
+//   downloads/updates/EaglesPDF-App-<v>.zip     the update: only the app
+//                                               (files/app.asar), for installed apps
+//   downloads/latest.json                       what installed apps check
 //
-// The two newest versioned zips are kept, so an update that started just
+// The two newest update zips are kept, so an update that started just
 // before a new release still finds its file.
 //
 // usage: node tools/release.js
@@ -41,17 +41,22 @@ function notesFor(version) {
 // versions behind sees everything that changed since theirs.
 const recentChanges = (n = 10) => changelog.filter((l) => /^## \d+\.\d+\.\d+\s*$/.test(l)).slice(0, n).map((l) => ({ version: l.slice(3).trim(), notes: notesFor(l.slice(3).trim()) }));
 
-const setup = path.join(ROOT, "dist", "EaglesPDF-Setup.zip");
-if (!fs.existsSync(setup)) throw new Error("Build first (node tools/build-win.js x64): missing " + setup);
-const bytes = fs.readFileSync(setup);
+const exePath = path.join(ROOT, "dist", "EaglesPDF-Setup.exe");
+const appZip = path.join(ROOT, "dist", "EaglesPDF-App.zip");
+for (const f of [exePath, appZip]) if (!fs.existsSync(f)) throw new Error("Build first (node tools/build-win.js x64): missing " + f);
+const exe = fs.readFileSync(exePath);
+const bytes = fs.readFileSync(appZip);
 const notes = notesFor(pkg.version);
 
 fs.mkdirSync(UPD, { recursive: true });
-fs.writeFileSync(path.join(DL, "EaglesPDF-Setup.zip"), bytes);
-const name = `EaglesPDF-Setup-${pkg.version}.zip`;
+fs.writeFileSync(path.join(DL, "EaglesPDF-Setup.exe"), exe);
+// the script installer (1.14 and earlier): replaced by the program
+fs.rmSync(path.join(DL, "EaglesPDF-Setup.zip"), { force: true });
+const name = `EaglesPDF-App-${pkg.version}.zip`;
 fs.writeFileSync(path.join(UPD, name), bytes);
-const kept = fs.readdirSync(UPD).filter((f) => /^EaglesPDF-Setup-\d+\.\d+\.\d+\.zip$/.test(f)).map((f) => f.slice(16, -4)).sort(byVersion);
-for (const v of kept.slice(2)) fs.rmSync(path.join(UPD, `EaglesPDF-Setup-${v}.zip`));
+const ver = (f) => (/^EaglesPDF-(?:App|Setup)-(\d+\.\d+\.\d+)\.zip$/.exec(f) || [])[1];
+const kept = fs.readdirSync(UPD).filter(ver).sort((a, b) => byVersion(ver(a), ver(b)));
+for (const f of kept.slice(2)) fs.rmSync(path.join(UPD, f));
 
 const latest = {
   version: pkg.version,
@@ -59,8 +64,10 @@ const latest = {
   date: new Date().toISOString().slice(0, 10),
   notes,
   changes: recentChanges(),
+  // (named "setup" for the apps that read it: a zip holding files/app.asar)
   setup: { url: RAW + "updates/" + name, sha256: sha(bytes), size: bytes.length },
+  installer: { url: RAW + "EaglesPDF-Setup.exe", sha256: sha(exe), size: exe.length },
 };
 fs.writeFileSync(path.join(DL, "latest.json"), JSON.stringify(latest, null, 2) + "\n");
-console.log(`Release ${pkg.version}: downloads/latest.json, downloads/EaglesPDF-Setup.zip and downloads/updates/${name} (${(bytes.length / 1e6).toFixed(1)} MB, sha256 ${latest.setup.sha256})`);
+console.log(`Release ${pkg.version}: downloads/latest.json, downloads/EaglesPDF-Setup.exe (${(exe.length / 1e6).toFixed(1)} MB, sha256 ${latest.installer.sha256}) and downloads/updates/${name} (${(bytes.length / 1e6).toFixed(1)} MB, sha256 ${latest.setup.sha256})`);
 console.log("Kept for updates:", kept.slice(0, 2).join(", "));
