@@ -302,6 +302,8 @@ function paneCallbacks(P) {
     onSnipTap: (page, p) => { activate(P); paste({ at: { page, p }, picture: true }); },
     // Read text (OCR) tool: the text in the box drawn.
     onOcrArea: (s) => { activate(P); ocrArea(P, s); },
+    // A link tapped or clicked.
+    onLink: (L) => followLink(P, L),
     // Markups on page i changed (for the markups list).
     onMarks: (i) => {
       (P.markPages ||= new Set()).add(i);
@@ -2188,6 +2190,69 @@ let clip = null; // { id, png, w, h } (w, h in points)
 let markClip = null; // markups copied: { id, items, box }
 let lastCopied = null; // "marks" or "picture": what Paste uses when the clipboard can't tell
 
+// ------------------------------------------------------------------ links
+// A link in a PDF (or a web address written in its text): a place in the
+// same PDF (Backspace comes back), another PDF (it opens in a tab, at its
+// page), or a web or e-mail address (asked first, then the browser or mail
+// app). Nothing else is opened.
+async function followLink(P, L) {
+  activate(P);
+  if (L.kind === "page") {
+    markJump(P);
+    P.viewer.goToDest(L.page, L.x, L.y);
+    return;
+  }
+  if (L.kind === "file") {
+    const path = linkPath(P.state.path, L.file);
+    const st = path ? await host.stat(path).catch(() => null) : null;
+    if (!st || st.isDirectory) { toast(`This link points to “${L.file}”, which isn't next to this PDF`, "error"); return; }
+    if (!/\.pdf$/i.test(path)) {
+      toast(`This link opens “${baseName(path)}”, which isn't a PDF, so it isn't opened here`, "", { label: "Show in folder", run: () => host.showInFolder(path) });
+      return;
+    }
+    markJump(P);
+    if (!(await openFile(path))) return;
+    const Q = panes.find((X) => samePath(X.state.path, path));
+    if (Q && L.page) { markJump(Q); Q.viewer.goToPage(L.page); }
+    return;
+  }
+  if (L.kind === "web") openWebLink(L.uri);
+}
+
+// The file a link names, from the folder of the PDF it's in.
+function linkPath(base, file) {
+  if (!base || !file) return null;
+  const win = host.platform === "win32" || /^[A-Za-z]:[\\/]/.test(base);
+  const f = file.replace(/^\/([A-Za-z]:)/, "$1");
+  if (/^[A-Za-z]:[\\/]/.test(f) || f.startsWith("\\\\") || (!win && f.startsWith("/"))) return win ? f.replace(/\//g, "\\") : f;
+  const parts = base.split(/[\\/]/);
+  parts.pop();
+  for (const seg of f.split(/[\\/]/)) {
+    if (seg === "..") parts.pop();
+    else if (seg && seg !== ".") parts.push(seg);
+  }
+  return parts.join(win ? "\\" : "/");
+}
+
+async function openWebLink(uri) {
+  if (!/^(https?:\/\/|mailto:)/i.test(uri)) return;
+  const mail = /^mailto:/i.test(uri);
+  if (!cfg.linksTrusted) {
+    const r = await dialog({
+      title: mail ? "Write an e-mail?" : "Open this link?",
+      html: `<p>This PDF links to:</p><p class="link-uri">${esc(uri.replace(/^mailto:/i, ""))}</p><p class="hint">${mail ? "It opens your e-mail app." : "It opens in your web browser."} Only open links you trust.</p>` +
+        `<label class="pop-check"><input type="checkbox" id="link-trust"> Don't ask again</label>`,
+      buttons: [{ id: "cancel", label: "Cancel" }, { id: "open", label: mail ? "Write e-mail" : "Open", primary: true }],
+      collect: (d) => d.querySelector("#link-trust").checked,
+    });
+    if (r.id !== "open") return;
+    if (r.data) { cfg.linksTrusted = true; saveCfg(); }
+  }
+  const ok = await host.openExternal?.(uri);
+  if (ok) toast(mail ? "Opening your e-mail app…" : "Opening the link in your browser…");
+  else toast("Couldn't open the link", "error");
+}
+
 // ------------------------------------------------------------------ OCR
 // Read text from pictures (Tesseract, offline, English). The Read text tool
 // reads a box drawn over a page; ⋯ → Recognize text (OCR) reads whole pages
@@ -3615,7 +3680,7 @@ if (canUpdate && cfg.autoUpdate !== false) {
 // Expose for automated tests.
 window.__inkleaf = {
   get viewer() { return viewer; }, get engine() { return engine; }, get state() { return state; }, get active() { return active; },
-  panes, groups, get visible() { return shownPanes(); }, stepView, markJump, runOcrPages, ocrPagesDialog, ocrArea, activate, openBeside, closePane, closeTabs, movePane, moveTab, moveTabBy, cyclePane, createGroup, sleepTab, paste, copyMarks, duplicateMarks, selectAllMarks, setAutosave,
+  panes, groups, get visible() { return shownPanes(); }, stepView, markJump, followLink, linkPath, runOcrPages, ocrPagesDialog, ocrArea, activate, openBeside, closePane, closeTabs, movePane, moveTab, moveTabBy, cyclePane, createGroup, sleepTab, paste, copyMarks, duplicateMarks, selectAllMarks, setAutosave,
   pagesPanel, setPanelWidth, checkForUpdates, updateDialog, get updateInfo() { return updateInfo; },
   markupsPanel, openFind, closeFind, findStep, applyRibbon, ribbonDialog, fitToolbar, showPanel, get find() { return active?.find; },
   sidebar, cfg, openFile, save, scaleFor, setScale, copyText, prepareSignature, openSignPanel, sigs: () => sigLib,

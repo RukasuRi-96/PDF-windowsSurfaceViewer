@@ -10,7 +10,7 @@ Then extract the zip and double-click **Install Eagles PDF viewer** ([step by st
 
 ![Eagles PDF viewer measuring a services layout drawing at 1:100](docs/screenshot.jpg)
 
-**Current version: 1.13.1** · Windows 10 or 11, 64-bit
+**Current version: 1.14.0** · Windows 10 or 11, 64-bit
 
 - [Install](#install)
 - [Getting started](#getting-started)
@@ -100,6 +100,13 @@ Every PDF you open gets a tab along the top, like in a web browser. Opening anot
 | **Keyboard** | Arrow keys, PgUp/PgDn, Space | Ctrl + / Ctrl − | Ctrl+0 fits width, Ctrl+9 fits page, Home/End jump to the first/last page |
 
 To jump to a page, click the page counter at the bottom of the screen and type a page number, or a page name such as `A-101` if the PDF has them (see [page names](#page-names)).
+
+**Links.** Click or tap a link in a PDF to follow it:
+- A link to another place in the PDF (a contents page, *see section 3*, a sheet reference) goes there. **Backspace** brings you back.
+- A link to another PDF opens it in a new tab, at the page it points to. It's looked for next to the PDF you're reading.
+- A web or e-mail address opens in your browser or e-mail app. The app asks first (*Open this link?*); tick **Don't ask again** if you trust your PDFs. Web addresses and e-mail addresses written in the text (like `www.example.com`) work too, even when the PDF didn't make them links. Nothing else (programs, scripts) is ever opened from a link.
+
+With the mouse, links work with the **Select** and **Pan** tools: the pointer turns into a hand over a link and a tip says where it goes. With a drawing tool, **Ctrl+click** a link to follow it, so writing with the pen never jumps away by accident. A **finger tap** follows a link with any tool (unless your finger is set to draw). Dragging over link text still selects it.
 
 **Back to where you were.** Press **Backspace**, the **back button** on your mouse, **Alt+←**, or the **←** arrow in the toolbar to go back to your previous view: where you were before you jumped somewhere (a page from the Pages panel or Go to page, a search result, a markup from the list, Home/End) or moved far away (a long scroll or pan, a big zoom). Press it again to go further back. **Shift+Backspace**, the mouse's **forward button** or **Alt+→** go forward again. Small moves while you read don't count, so Back takes you to the last place you actually were. Each tab remembers its own views.
 
@@ -393,6 +400,7 @@ The defaults:
 | Arrow keys (Shift: further) | Move markups selected with the lasso |
 | Enter or F2 · Delete | Edit the selected text box or callout · delete the selected markups |
 | Backspace or Alt+← · Shift+Backspace or Alt+→ (or the mouse's back / forward buttons) | Back to the previous view · forward again |
+| Click a link (Select or Pan tool) · Ctrl+click (any tool) | Follow the link |
 | Ctrl + / Ctrl − / Ctrl+0 / Ctrl+9 / Ctrl+1 | Zoom in / out / fit width / fit page / 100% |
 | PgUp / PgDn / Space · Home / End | Scroll a screen · first / last page |
 | Ctrl+G | Go to page (number or name) |
@@ -455,6 +463,7 @@ Eagles PDF viewer is an [Electron](https://www.electronjs.org/) app that renders
 | `app/markups.js` | The markups list: per open PDF, summaries read from the edit worker a few dozen pages at a time, only while the list is showing; after an edit only the pages that changed are read again. |
 | `app/pages.js` | The Pages panel: virtualized thumbnails (rendered by the render workers only when the page view is idle, straight from the page), the current-page highlight, page names, selection, drag (grip, or press and hold) to reorder or onto another open PDF to copy. It follows the PDF in use and keeps each open PDF's thumbnails. |
 | `app/ocr.js` | Text recognition with Tesseract.js (bundled in `app/vendor/tesseract/`: the SIMD build of the LSTM engine and the English `best_int` model, so it works offline): one recognizer in its own worker, started on first use and stopped after a minute idle; words with their boxes and baselines. Recognized pages get the words as invisible text (render mode 3, Helvetica, each word stretched to its box, a line's words sharing one size and joined by spaces) through a page change, so it's one undo step. |
+| Links | The edit worker lists each page's links (`links`: MuPDF link annotations, resolved to a page and point in this PDF, another file, or a web/e-mail address, plus web and e-mail addresses found in the page text); the viewer loads them with each page and hit-tests taps and clicks (`linkUnder`). The main process opens only `http(s):` and `mailto:` addresses (`open-external`). |
 | `app/inkgeom.js` | Pressure strokes: width from pen pressure and the stroke's outline, shared by the viewer and the engine. |
 | `electron/updater.js` | Automatic updates: reads `downloads/latest.json` from this repository, downloads the installer zip and checks its SHA-256, takes the app (`files/app.asar`) out of it and saves it in the data folder (`versions.js`); **Restart now** is `app.relaunch()`. No other program runs and the installed files aren't touched. A version that needs a new Electron runtime points to the installer. Every step goes to `update.log` in the app's data folder, and the next start reports whether the update took (`update-pending.json`). |
 | `electron/boot.js`, `electron/versions.js` | The entry point: starts the newest app on the PC, an update saved in `%APPDATA%\Eagles PDF viewer\versions\app-<version>.asar` (with the Electron runtime it needs in `app-<version>.json`) or the installed `resources\app.asar`. An update is on trial until its window loads; one that fails to come up twice, or can't be read, is set aside (`boot.json`) and the next one starts. Old copies are tidied (the newest two newer than the installed one are kept). |

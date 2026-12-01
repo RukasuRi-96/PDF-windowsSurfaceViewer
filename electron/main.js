@@ -196,6 +196,11 @@ ipcMain.handle("read-json", (_e, name) => readJsonSync(name));
 ipcMain.handle("find-font", (_e, q) => findFont(q || {}).catch(() => null));
 ipcMain.handle("write-json", (_e, name, value) => writeJson(name, value));
 ipcMain.handle("show-in-folder", (_e, p) => { if (p) shell.showItemInFolder(p); });
+// A web or e-mail link from a PDF, in the browser / mail app (nothing else).
+ipcMain.handle("open-external", async (_e, url) => {
+  if (typeof url !== "string" || url.length > 4000 || !/^(https?:\/\/|mailto:)/i.test(url)) return false;
+  try { await shell.openExternal(url); return true; } catch { return false; }
+});
 ipcMain.handle("toggle-fullscreen", () => { if (win) win.setFullScreen(!win.isFullScreen()); });
 ipcMain.handle("copy-text", (_e, text) => { clipboard.writeText(String(text ?? "")); return true; });
 // Updates (see updater.js). Errors come back as { error } for the UI to show.

@@ -647,6 +647,7 @@ export class Viewer {
     s.prevMeas = svgEl("g", {}, s.svgMeas);
     d.states.set(i, s);
     this._loadAnnots(i);
+    this._loadLinks(i);
     if (this.findHits?.has(i)) this._drawFind(i, s);
     return s;
   }
@@ -1163,6 +1164,8 @@ export class Viewer {
     this.pointers.set(e.pointerId, ptr);
     // Tapping outside a text box being typed finishes it (and does nothing else).
     if (this.editor) { this._closeEditor(true); ptr.ignored = true; return; }
+    // Ctrl+click follows a link with any tool.
+    if (type !== "touch" && (e.ctrlKey || e.metaKey) && !this.placing && e.button === 0 && this._followLink(e.clientX, e.clientY)) { ptr.ignored = true; return; }
     // Pen/mouse on the page outside the selected shape lets it go (a finger
     // still pans; a finger tap deselects).
     if (this.shapeSel && type !== "touch") this.deselectShape();
@@ -1231,6 +1234,14 @@ export class Viewer {
   // Mouse/pen moving without a button pressed.
   _hover(e) {
     if (!this.doc || this.action) return;
+    // Over a link that a click here would follow: a hand, and where it goes.
+    const follows = e.ctrlKey || e.metaKey || this.tool === "select" || this.tool === "hand";
+    const hit = follows && !this.placing ? this.linkUnder(e.clientX, e.clientY) : null;
+    if (!!hit !== this.root.classList.contains("over-link") || (hit && this._linkTip !== hit.link)) {
+      this.root.classList.toggle("over-link", !!hit);
+      this._linkTip = hit ? hit.link : null;
+      this.root.title = hit ? this.linkLabel(hit.link) + (this.tool === "select" || this.tool === "hand" || e.ctrlKey ? "" : " (Ctrl+click)") : "";
+    }
     if (this.tool === "measure" && this.mdraft && e.pointerType !== "touch") {
       const d = this.mdraft;
       const p = this._clampToPage(d.page, this._clientToPage(d.page, e.clientX, e.clientY));
@@ -1340,6 +1351,9 @@ export class Viewer {
     // Snip tool: a tap puts the copied picture there.
     if (tapLike && this.tool === "snip" && this._snipTap(ptr.x, ptr.y)) return;
     if (tapLike && this.tool === "ocr") return;
+    // A link: a finger tap follows it whatever the tool; so does a click or
+    // pen tap with the Pan or Select tool.
+    if (tapLike && (ptr.type === "touch" || this.tool === "hand" || this.tool === "select") && this._followLink(ptr.x, ptr.y)) return;
     if (!cancelled && !a.resumed && ptr.type === "touch" && moved < 12 && t - ptr.t0 < 300) {
       this._tap(ptr);
       return;
@@ -3074,6 +3088,8 @@ export class Viewer {
     if (a.raf) cancelAnimationFrame(a.raf);
     a.raf = 0;
     a.ended = true;
+    // A click (no drag) on a link follows it.
+    if (!cancel && !a.active && a.mode === "chars" && now() - a.t0 < 600 && this._followLink(a.x0, a.y0)) { this.clearSelection(); return; }
     if (cancel || !a.active) { this.clearSelection(); return; }
     this._placeSelBar();
   }
@@ -3396,6 +3412,76 @@ export class Viewer {
   }
 
   // ------------------------------------------------------------ annotations
+  // ---- links: tap or click one to follow it (cb.onLink)
+  _loadLinks(i) {
+    const d = this.doc;
+    if (!d.links) d.links = new Map();
+    if (d.links.has(i)) return;
+    d.links.set(i, []);
+    this.engine.links(i).then((list) => { if (this.doc === d && list) d.links.set(i, list); }).catch(() => {});
+  }
+
+  // The link at page point p (the smallest, if they overlap).
+  _linkAt(i, p) {
+    const list = this.doc?.links?.get(i);
+    if (!list || !list.length) return null;
+    const m = Math.max(1, 3 / this.scale);
+    let best = null, area = Infinity;
+    for (const L of list) {
+      const r = L.rect;
+      if (p[0] < r[0] - m || p[0] > r[2] + m || p[1] < r[1] - m || p[1] > r[3] + m) continue;
+      const A = (r[2] - r[0]) * (r[3] - r[1]);
+      if (A < area) { best = L; area = A; }
+    }
+    return best;
+  }
+
+  // The link under a screen point: { link, page } or null.
+  linkUnder(x, y) {
+    if (!this.doc) return null;
+    const [wx, wy] = this._toWorld(x, y);
+    const i = this._hitPage(wx, wy, 0);
+    if (i < 0) return null;
+    const link = this._linkAt(i, this._worldToPage(i, wx, wy));
+    return link ? { link, page: i } : null;
+  }
+
+  _followLink(x, y) {
+    const hit = this.linkUnder(x, y);
+    if (!hit || !this.cb.onLink) return false;
+    this._lastClick = null; // the next click is a new one, not a double-click
+    this.cb.onLink(hit.link, hit.page);
+    return true;
+  }
+
+  // What a link does, for its tooltip.
+  linkLabel(L) {
+    if (L.kind === "page") {
+      const name = this.doc?.pages[L.page]?.name;
+      return `Go to page ${L.page + 1}${name ? " (" + name + ")" : ""}`;
+    }
+    if (L.kind === "file") return `Open ${L.file}${L.page ? ", page " + (L.page + 1) : ""}`;
+    return L.uri.replace(/^mailto:/i, "E-mail ");
+  }
+
+  // Go to a link's destination: page i, with point (x, y) near the top left
+  // of the view (x or y null: as it is / the top of the page). Zoom stays.
+  goToDest(i, x, y) {
+    if (!this.doc) return;
+    i = clamp(i, 0, this.doc.pages.length - 1);
+    if (y == null && x == null) { this.goToPage(i); return; }
+    this._stopInertia();
+    const L = this.L, P = this.doc.pages[i];
+    const ty = y == null ? L.top[i] - PAD / 2 : L.top[i] + (y - P.y0) * this.scale - 12;
+    let tx = this._xFor(i);
+    if (x != null) {
+      // across: left as it is if the point is in view, else brought in
+      const px = L.left[i] + (x - P.x0) * this.scale;
+      tx = px >= this.sx + 12 && px <= this.sx + this.vw - 40 ? this.sx : px - 12;
+    }
+    this.scrollTo(tx, ty);
+  }
+
   _loadAnnots(i) {
     const d = this.doc;
     let pr = d.annotsP.get(i);

@@ -30,6 +30,7 @@ contextBridge.exposeInMainWorld("inkleaf", {
   },
   confirmClose: () => ipcRenderer.send("close-ok"),
   showInFolder: (p) => ipcRenderer.invoke("show-in-folder", p),
+  openExternal: (url) => ipcRenderer.invoke("open-external", url),
   toggleFullscreen: () => ipcRenderer.invoke("toggle-fullscreen"),
   copyText: (text) => ipcRenderer.invoke("copy-text", text),
   findFont: (q) => ipcRenderer.invoke("find-font", q),

@@ -36,6 +36,8 @@ function devHost() {
     showInFolder() {},
     toggleFullscreen() { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen(); },
     pathForFile() { return null; },
+    // (tests read window.__openedLinks)
+    async openExternal(url) { (window.__openedLinks ||= []).push(url); if (!qs.has("nolinks")) window.open(url, "_blank", "noopener"); return true; },
     setTitleBarTheme() {},
     initialFile: qs.get("file"),
   };

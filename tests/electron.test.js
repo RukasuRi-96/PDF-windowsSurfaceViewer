@@ -42,6 +42,10 @@ const MM = 72 / 25.4;
   await page.waitForSelector('.dialog textarea.ocr-text', { timeout: 30000 });
   console.log('OCR in the desktop app:', JSON.stringify(await page.inputValue('.dialog textarea.ocr-text')), Date.now() - tOcr < 15000 ? '< 15 s' : (Date.now() - tOcr) + ' ms');
   await page.click('.dialog .btn:has-text("Close")');
+  // Links leave the app only as web or e-mail addresses (the browser / mail app).
+  await app.evaluate(({ shell }) => { global.__opened = []; shell.openExternal = async (u) => { global.__opened.push(u); }; });
+  const okLinks = await page.evaluate(async () => [await window.inkleaf.openExternal('https://example.com/a'), await window.inkleaf.openExternal('mailto:a@example.com'), await window.inkleaf.openExternal('file:///C:/Windows/notepad.exe'), await window.inkleaf.openExternal('javascript:alert(1)')]);
+  console.log('links out of the app: web and e-mail opened, file and script refused', JSON.stringify(okLinks), JSON.stringify(await app.evaluate(() => global.__opened)));
   await page.keyboard.press('v');
   await page.waitForTimeout(300);
   await page.keyboard.press('Control+a');

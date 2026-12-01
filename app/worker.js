@@ -812,6 +812,28 @@ function winAnsi(text) {
   return out;
 }
 
+// What a link URI points to (see the links handler), or null.
+function linkTarget(uri, external) {
+  if (!external) {
+    let dst = null;
+    try { dst = doc.resolveLinkDestination(uri); } catch {}
+    if (!dst || !(dst.page >= 0)) return null;
+    const num = (v) => (typeof v === "number" && isFinite(v) ? v : null);
+    return { kind: "page", page: dst.page, x: num(dst.x), y: num(dst.y), uri };
+  }
+  if (/^(https?:|mailto:)/i.test(uri)) return { kind: "web", uri };
+  if (/^www\./i.test(uri)) return { kind: "web", uri: "https://" + uri };
+  // another file: file:name.pdf#page=3 (or #nameddest=..., which opens it at the start)
+  const m = /^file:(?:\/\/)?([^#]*)(?:#(.*))?$/i.exec(uri);
+  if (m) {
+    let file = m[1];
+    try { file = decodeURIComponent(file); } catch {}
+    const pg = /(?:^|&)page=(\d+)/.exec(m[2] || "");
+    return { kind: "file", file, page: pg ? Math.max(0, parseInt(pg[1], 10) - 1) : 0, uri };
+  }
+  return null;
+}
+
 function hasFormFields(d) {
   try {
     const f = d.getTrailer().get("Root").get("AcroForm").get("Fields");
@@ -1311,6 +1333,46 @@ const handlers = {
   render,
   thumb,
   snip,
+  // The links on a page: [{ rect, kind, ... }] in page points (as shown).
+  //   kind "page": { page, x, y } (x / y null: keep that), in this PDF;
+  //   kind "file": { file, page } another file (a PDF opens in a tab);
+  //   kind "web":  { uri } http(s) or mailto, opened in the browser.
+  // Web and e-mail addresses written in the text without a link count too.
+  links({ page }) {
+    const e = entry(page);
+    if (e.links) return { result: e.links };
+    const out = [];
+    let list = [];
+    try { list = e.page.getLinks(); } catch {}
+    for (const l of list) {
+      let uri = "", r;
+      try { uri = l.getURI() || ""; r = Array.from(l.getBounds()); } catch { continue; }
+      if (!uri || !(r[2] > r[0]) || !(r[3] > r[1])) continue;
+      const L = linkTarget(uri, l.isExternal());
+      if (L) out.push({ rect: r, ...L });
+    }
+    try {
+      if (!e.stext) e.stext = e.page.toStructuredText("preserve-whitespace");
+      const text = e.stext.asText() || "";
+      const seen = new Set();
+      for (const m of text.matchAll(/\b(?:https?:\/\/|www\.)[^\s<>"'()\[\]{}]+|\b[\w.+-]+@[\w-]+(?:\.[\w-]+)+\b/gi)) {
+        const found = m[0].replace(/[.,;:!?]+$/, "");
+        if (found.length < 6 || seen.has(found)) continue;
+        seen.add(found);
+        const uri = found.includes("@") && !/^https?:|^www\./i.test(found) ? "mailto:" + found : /^www\./i.test(found) ? "https://" + found : found;
+        for (const hit of e.stext.search(found, "")) {
+          const qs = hit.map((q) => Array.from(q));
+          const xs = qs.flatMap((q) => [q[0], q[2], q[4], q[6]]), ys = qs.flatMap((q) => [q[1], q[3], q[5], q[7]]);
+          const r = [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
+          // a real link there already wins
+          if (out.some((o) => o.rect[0] < r[2] && o.rect[2] > r[0] && o.rect[1] < r[3] && o.rect[3] > r[1])) continue;
+          out.push({ rect: r, kind: "web", uri, text: true });
+        }
+      }
+    } catch {}
+    e.links = out;
+    return { result: out };
+  },
   // How much text a page has already (letters and digits), to skip OCR on
   // pages that don't need it.
   textCount({ page }) {

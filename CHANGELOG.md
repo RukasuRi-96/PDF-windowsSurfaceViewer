@@ -2,6 +2,12 @@
 
 The first lines under each version are shown in the app's update window.
 
+## 1.14.0
+
+- Links: click or tap a link to go to the place in the PDF it points to (Backspace comes back), open the other PDF it points to in a tab, or open a web or e-mail address in your browser (it asks first).
+- Web and e-mail addresses written in the text work as links too.
+- The pointer becomes a hand over a link and shows where it goes; with a drawing tool, Ctrl+click follows a link, so the pen never jumps away by accident.
+
 ## 1.13.1
 
 - Updates no longer run a separate PowerShell helper (which could fail, or be stopped by antivirus software) and never change the installed files: an update is checked, saved in the app's data folder, and simply starts when the app restarts.

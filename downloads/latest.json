@@ -1,13 +1,21 @@
 {
-  "version": "1.13.1",
+  "version": "1.14.0",
   "electron": "44.9.3",
-  "date": "2026-11-30",
+  "date": "2026-12-01",
   "notes": [
-    "Updates no longer run a separate PowerShell helper (which could fail, or be stopped by antivirus software) and never change the installed files: an update is checked, saved in the app's data folder, and simply starts when the app restarts.",
-    "If a new version ever fails to start, the app goes back to the previous one by itself and says what happened.",
-    "The installer closes the app itself, sets up the new version next to the old one and only then swaps them, so a failed install never leaves a half-removed app; if Windows won't let go of the old one, it says to restart the PC."
+    "Links: click or tap a link to go to the place in the PDF it points to (Backspace comes back), open the other PDF it points to in a tab, or open a web or e-mail address in your browser (it asks first).",
+    "Web and e-mail addresses written in the text work as links too.",
+    "The pointer becomes a hand over a link and shows where it goes; with a drawing tool, Ctrl+click follows a link, so the pen never jumps away by accident."
   ],
   "changes": [
+    {
+      "version": "1.14.0",
+      "notes": [
+        "Links: click or tap a link to go to the place in the PDF it points to (Backspace comes back), open the other PDF it points to in a tab, or open a web or e-mail address in your browser (it asks first).",
+        "Web and e-mail addresses written in the text work as links too.",
+        "The pointer becomes a hand over a link and shows where it goes; with a drawing tool, Ctrl+click follows a link, so the pen never jumps away by accident."
+      ]
+    },
     {
       "version": "1.13.1",
       "notes": [
@@ -76,23 +84,11 @@
       "notes": [
         "The lasso drawn with the pen's side button now appears right under the pen on high-resolution screens such as the Surface Pro."
       ]
-    },
-    {
-      "version": "1.9.0",
-      "notes": [
-        "Lasso select: hold the pen's side button (or choose Lasso) and draw round markups to move, resize, copy, paste, duplicate or delete them together.",
-        "Search in a PDF (Ctrl+F), with every match marked and a list of results.",
-        "A list of every markup in the PDF, with filters.",
-        "Autosave, which you can turn on or off.",
-        "Choose what the toolbar shows; its buttons shrink to fit, so nothing overlaps.",
-        "The highlighter can highlight words or draw freely.",
-        "The app's icon at the top left."
-      ]
     }
   ],
   "setup": {
-    "url": "https://raw.githubusercontent.com/RukasuRi-96/PDF-windowsSurfaceViewer/main/downloads/updates/EaglesPDF-Setup-1.13.1.zip",
-    "sha256": "744a047683d26f33de5ed9b8bc59a724d8a998103e72791d8037b4c3b780cad5",
-    "size": 9633999
+    "url": "https://raw.githubusercontent.com/RukasuRi-96/PDF-windowsSurfaceViewer/main/downloads/updates/EaglesPDF-Setup-1.14.0.zip",
+    "sha256": "cacbe427003a98cd3ab7f6e64ebc86f477cb11e710a4a22a92081f88585882b5",
+    "size": 9636725
   }
 }

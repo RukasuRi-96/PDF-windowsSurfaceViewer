@@ -180,6 +180,14 @@ SIDE BY SIDE: UP TO FOUR PANES AT ONCE
   resize them. In portrait they stack. The same panes open again next
   time.
 
+LINKS
+  Click or tap a link to follow it: a place in the PDF (Backspace comes
+  back), another PDF next to it (opens in a tab at its page), or a web or
+  e-mail address (asks first, then your browser or mail app; "Don't ask
+  again" stops asking). Addresses written in the text work too. With the
+  mouse this works with the Select and Pan tools; with a drawing tool,
+  Ctrl+click. A finger tap works with any tool.
+
 BACK TO YOUR PREVIOUS VIEW
   Backspace, the back button on your mouse, Alt+Left or the arrow in
   the toolbar go back to where you were before a jump (a page from the

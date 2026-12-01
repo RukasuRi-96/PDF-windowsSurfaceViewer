@@ -205,6 +205,7 @@ input { font: inherit; color: inherit; user-select: text; }
 .viewer[data-tool="measure"] { cursor: crosshair; }
 .viewer[data-tool="content"] { cursor: crosshair; }
 .viewer[data-tool="snip"], .viewer[data-tool="lasso"], .viewer[data-tool="ocr"] { cursor: crosshair; }
+.viewer.over-link, .viewer.over-link.over-text { cursor: pointer !important; }
 /* A pen near the screen shows a dot (the Pen tool's is its ink colour and size), not a crosshair. */
 .viewer.pen-near[data-tool="pen"] { cursor: var(--pen-cursor, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10'%3E%3Ccircle cx='5' cy='5' r='4' fill='white' fill-opacity='.85'/%3E%3Ccircle cx='5' cy='5' r='2.5' fill='%23222'/%3E%3C/svg%3E") 5 5, crosshair); }
 .viewer.pen-near[data-tool="highlight"], .viewer.pen-near[data-tool="box"], .viewer.pen-near[data-tool="content"],
@@ -485,6 +486,7 @@ select {
 .dialog .radios label { display: flex; align-items: center; gap: 6px; }
 .dialog .radios input { width: 18px; height: 18px; margin: 0; }
 .dialog .hint { margin: 0; font-size: 13px; color: var(--muted); }
+.dialog p.link-uri { margin: -8px 0 12px; padding: 8px 10px; border-radius: 8px; background: var(--panel-2); color: var(--text); font-size: 13px; word-break: break-all; }
 .dialog .row .btn.left { margin-right: auto; }
 .dialog .row .btn { min-width: 96px; background: var(--panel-2); }
 .dialog .row .btn.primary { background: var(--accent); }

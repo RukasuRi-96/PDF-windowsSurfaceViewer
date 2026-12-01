@@ -165,6 +165,9 @@ export class Engine {
   restore(bytes) { return this._edit(() => this.edit.call("restore", { bytes }, [bytes.buffer])).then((r) => this._structure(r)); }
   // An area of a page as a PNG ({ png, w, h }), markups included.
   snip(page, rect, res, annots = true) { return this._edit(() => this.edit.call("snip", { page, rect, res, annots })); }
+  // The links on page i (see the worker's links handler).
+  // (read-only, so not queued behind edits)
+  links(page) { return this.edit.call("links", { page }); }
   // How much text page i has already (letters and digits).
   textCount(page) { return this._edit(() => this.edit.call("textCount", { page })); }
   // Search (a chunk of pages at a time): { pages: [{ page, hits }], next }.
