@@ -36,6 +36,14 @@ UPDATES
   policies remove .cmd files), open the "files" folder, right-click
   "setup" (setup.ps1) and choose "Run with PowerShell".
 
+  If Windows Security removes a file or says it is a threat: the app is
+  not code-signed and its installer is a script, so antivirus judges it
+  by behaviour. Versions 1.10 to 1.13.0 also installed updates with a
+  hidden PowerShell helper, which often looks like malware; 1.13.1 and
+  later don't. See Windows Security > Virus & threat protection >
+  Protection history for what was flagged. On a work PC, ask your IT
+  team before allowing anything.
+
 FIRST RUN
   Click "Open folder" and pick the folder where your PDFs live.
   Every PDF inside it - including all subfolders - appears on the left.

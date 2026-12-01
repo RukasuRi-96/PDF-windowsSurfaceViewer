@@ -1,13 +1,19 @@
 {
-  "version": "1.14.0",
+  "version": "1.14.1",
   "electron": "44.9.3",
   "date": "2026-12-01",
   "notes": [
-    "Links: click or tap a link to go to the place in the PDF it points to (Backspace comes back), open the other PDF it points to in a tab, or open a web or e-mail address in your browser (it asks first).",
-    "Web and e-mail addresses written in the text work as links too.",
-    "The pointer becomes a hand over a link and shows where it goes; with a drawing tool, Ctrl+click follows a link, so the pen never jumps away by accident."
+    "The installer no longer does things antivirus software often treats as malware: it doesn't read other programs' command lines or decode hidden text, and it no longer removes Windows' \"downloaded from the internet\" mark from files.",
+    "If antivirus stops a file during setup, setup says so and where to look."
   ],
   "changes": [
+    {
+      "version": "1.14.1",
+      "notes": [
+        "The installer no longer does things antivirus software often treats as malware: it doesn't read other programs' command lines or decode hidden text, and it no longer removes Windows' \"downloaded from the internet\" mark from files.",
+        "If antivirus stops a file during setup, setup says so and where to look."
+      ]
+    },
     {
       "version": "1.14.0",
       "notes": [
@@ -78,17 +84,11 @@
         "Automatic updates: the app tells you when a new version is out and installs it for you (⋯ → Check for updates).",
         "The download link now works without signing in to GitHub."
       ]
-    },
-    {
-      "version": "1.9.1",
-      "notes": [
-        "The lasso drawn with the pen's side button now appears right under the pen on high-resolution screens such as the Surface Pro."
-      ]
     }
   ],
   "setup": {
-    "url": "https://raw.githubusercontent.com/RukasuRi-96/PDF-windowsSurfaceViewer/main/downloads/updates/EaglesPDF-Setup-1.14.0.zip",
-    "sha256": "cacbe427003a98cd3ab7f6e64ebc86f477cb11e710a4a22a92081f88585882b5",
-    "size": 9636725
+    "url": "https://raw.githubusercontent.com/RukasuRi-96/PDF-windowsSurfaceViewer/main/downloads/updates/EaglesPDF-Setup-1.14.1.zip",
+    "sha256": "d68f8fc58c76b5c6153ff1140bc65a647a26189a367254665487e7b7ea63b3ce",
+    "size": 9636661
   }
 }

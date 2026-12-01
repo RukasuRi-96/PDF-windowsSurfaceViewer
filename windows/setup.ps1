@@ -45,10 +45,8 @@ function Wait-IfStandalone {
   if (-not $FromLauncher) { Write-Host ''; Read-Host 'Press Enter to close' | Out-Null }
 }
 
-# Everything that could hold the app's folder: the app and its helper
-# processes (any program started from that folder), and a PowerShell update
-# helper left over from versions 1.11-1.13 (its script is in the app's data
-# folder). Stopped, then waited for, so their files can be replaced.
+# The app's processes (EaglesPDF.exe, or anything started from its folder):
+# stopped, then waited for, so their files can be replaced.
 function Get-AppProcesses {
   $prefix = $dest + '\'
   $list = @()
@@ -56,18 +54,6 @@ function Get-AppProcesses {
     $path = $null
     try { $path = $p.Path } catch {}  # (system processes don't say)
     if ($p.Name -eq 'EaglesPDF' -or ($path -and $path.StartsWith($prefix, [StringComparison]::OrdinalIgnoreCase))) { $list += $p }
-  }
-  if ($onWindows) {
-    try {
-      foreach ($p in @(Get-CimInstance Win32_Process -Filter "Name='powershell.exe'" -ErrorAction Stop)) {
-        if ($p.ProcessId -eq $PID -or -not $p.CommandLine) { continue }
-        $text = $p.CommandLine
-        if ($text -match '-EncodedCommand\s+([A-Za-z0-9+/=]+)') {
-          try { $text = [Text.Encoding]::Unicode.GetString([Convert]::FromBase64String($Matches[1])) } catch {}
-        }
-        if ($text -match 'Eagles PDF viewer\\update\\apply\.ps1') { $list += Get-Process -Id $p.ProcessId -ErrorAction SilentlyContinue }
-      }
-    } catch {}
   }
   return @($list | Where-Object { $_ -and $_.Id -ne $PID })
 }
@@ -205,7 +191,6 @@ try {
   # ---- 3. shortcuts + Open with ----------------------------------------
   Step '3' 'Creating Start menu and Desktop shortcuts...'
   if ($onWindows) {
-    Get-ChildItem -LiteralPath $dest -Recurse -File | Unblock-File -ErrorAction SilentlyContinue
     $shell = New-Object -ComObject WScript.Shell
     foreach ($dir in @([Environment]::GetFolderPath('Desktop'), [Environment]::GetFolderPath('Programs'))) {
       $lnk = $shell.CreateShortcut((Join-Path $dir 'Eagles PDF viewer.lnk'))
@@ -251,6 +236,10 @@ try {
 } catch {
   Write-Host ''
   Write-Host ('Setup failed: ' + $_.Exception.Message) -ForegroundColor Red
+  if ($_.Exception.Message -match 'virus|unwanted|blocked') {
+    Write-Host 'Your antivirus stopped a file. See Windows Security > Virus & threat protection >'
+    Write-Host 'Protection history for what it blocked and why.'
+  }
   Wait-IfStandalone
   exit 1
 }

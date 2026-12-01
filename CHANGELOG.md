@@ -2,6 +2,11 @@
 
 The first lines under each version are shown in the app's update window.
 
+## 1.14.1
+
+- The installer no longer does things antivirus software often treats as malware: it doesn't read other programs' command lines or decode hidden text, and it no longer removes Windows' "downloaded from the internet" mark from files.
+- If antivirus stops a file during setup, setup says so and where to look.
+
 ## 1.14.0
 
 - Links: click or tap a link to go to the place in the PDF it points to (Backspace comes back), open the other PDF it points to in a tab, or open a web or e-mail address in your browser (it asks first).

@@ -28,9 +28,8 @@ if %ERRORLEVEL% GEQ 8 (
   exit /b 1
 )
 
-rem Unblock downloaded files and create Start menu + Desktop shortcuts.
+rem Create Start menu + Desktop shortcuts.
 powershell -NoProfile -ExecutionPolicy Bypass -Command ^
-  "Get-ChildItem -LiteralPath $env:DEST -Recurse | Unblock-File -ErrorAction SilentlyContinue;" ^
   "$s = New-Object -ComObject WScript.Shell;" ^
   "$dirs = @([Environment]::GetFolderPath('Desktop'), [Environment]::GetFolderPath('Programs'));" ^
   "foreach ($d in $dirs) { $l = $s.CreateShortcut((Join-Path $d 'Eagles PDF viewer.lnk')); $l.TargetPath = $env:EXE; $l.WorkingDirectory = $env:DEST; $l.IconLocation = $env:EXE + ',0'; $l.Description = 'Fast touch and pen PDF reader'; $l.Save() }"

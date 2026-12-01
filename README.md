@@ -10,7 +10,7 @@ Then extract the zip and double-click **Install Eagles PDF viewer** ([step by st
 
 ![Eagles PDF viewer measuring a services layout drawing at 1:100](docs/screenshot.jpg)
 
-**Current version: 1.14.0** · Windows 10 or 11, 64-bit
+**Current version: 1.14.1** · Windows 10 or 11, 64-bit
 
 - [Install](#install)
 - [Getting started](#getting-started)
@@ -429,6 +429,7 @@ These keys always do the same thing in their situation:
 |---|---|
 | *"Windows protected your PC"* when running Setup | Click **More info**, then **Run anyway**. The app isn't code-signed. |
 | Setup says *Access to the path is denied* or *Windows would not let go of the installed version* | Something still has the app's files open: the app (perhaps stuck after a crash), or your antivirus checking it. **Restart your PC**, then run **Install Eagles PDF viewer** again from a freshly extracted zip. From 1.13.1, setup closes the app itself and never leaves a half-removed app. If it still fails, open **Windows Security → Virus & threat protection → Protection history** to see whether something was blocked. |
+| Windows Security says a file is a threat, removes it, or you need permission to copy it | The app isn't code-signed (that needs a paid certificate), and its installer is a script that downloads the app runtime from GitHub and starts PowerShell, so antivirus software judges it by how it behaves. Versions 1.10 to 1.13.0 also installed updates with a hidden PowerShell helper, which looks like malware to many antivirus programs; from 1.13.1 the app runs no other programs, and from 1.14.1 the installer avoids the other patterns that are typically flagged. Open **Windows Security → Virus & threat protection → Protection history** to see what was flagged and the threat name. On a work PC, ask your IT team before allowing anything. To check a download is genuine, compare its SHA-256 (`Get-FileHash EaglesPDF-Setup.zip` in PowerShell) with `sha256` in [`latest.json`](downloads/latest.json). |
 | **Install Eagles PDF viewer** disappears from the extracted folder, or its window closes at once | Your antivirus may have removed it: see **Windows Security → Protection history**. You can also run setup directly: open the **files** folder, right-click **setup.ps1** → **Run with PowerShell**. |
 | *Couldn't check for updates* | The app needs the internet and access to `raw.githubusercontent.com`. Try **⋯ → Check for updates** again later, or download the installer with the link at the top of this page. |
 | Can't find **Install Eagles PDF viewer** after extracting | Make sure you extracted `EaglesPDF-Setup.zip` (the installer), not the repository's source-code zip. If it's still missing, use **files → setup → Run with PowerShell** as described in [Install](#install). |
