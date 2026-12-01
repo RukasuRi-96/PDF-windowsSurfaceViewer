@@ -10,7 +10,7 @@ Then extract the zip and double-click **Install Eagles PDF viewer** ([step by st
 
 ![Eagles PDF viewer measuring a services layout drawing at 1:100](docs/screenshot.jpg)
 
-**Current version: 1.14.1** · Windows 10 or 11, 64-bit
+**Current version: 1.14.2** · Windows 10 or 11, 64-bit
 
 - [Install](#install)
 - [Getting started](#getting-started)
@@ -58,7 +58,11 @@ To reinstall, or before 1.13.1: download the new `EaglesPDF-Setup.zip` and run i
 
 ### Uninstall
 
-Go to **Settings**, then **Apps**, then **Installed apps**. Click **⋯** next to **Eagles PDF viewer** and choose **Uninstall**. Your PDFs are not touched.
+Go to **Settings**, then **Apps**, then **Installed apps**. Click **⋯** next to **Eagles PDF viewer** and choose **Uninstall**. If it isn't listed there, run **Uninstall.cmd** from the **files** folder of the extracted `EaglesPDF-Setup.zip` instead (the same one is in the app's folder).
+
+The uninstaller closes the app and removes it, its Start menu and Desktop shortcuts, its *Open with* entry, its entry in Settings and any saved updates. It asks whether to remove your settings, signatures and keyboard shortcuts too (answer **Y** for a complete removal). It says *Eagles PDF viewer has been removed* only once the app's folder is really gone; if Windows wouldn't let go of a file, it says so: restart your PC and run it again. Your PDFs are never touched. A pin on the taskbar or Start isn't removed by any uninstaller: right-click it and choose **Unpin**.
+
+To remove everything by hand: close the app, then delete these folders (paste each into File Explorer's address bar to find it): `%LOCALAPPDATA%\Programs\Eagles PDF viewer` (the app) and `%APPDATA%\Eagles PDF viewer` (settings, signatures, saved updates), and the **Eagles PDF viewer** shortcuts on the Desktop and in the Start menu.
 
 ### Other ways to install
 
@@ -429,6 +433,7 @@ These keys always do the same thing in their situation:
 |---|---|
 | *"Windows protected your PC"* when running Setup | Click **More info**, then **Run anyway**. The app isn't code-signed. |
 | Setup says *Access to the path is denied* or *Windows would not let go of the installed version* | Something still has the app's files open: the app (perhaps stuck after a crash), or your antivirus checking it. **Restart your PC**, then run **Install Eagles PDF viewer** again from a freshly extracted zip. From 1.13.1, setup closes the app itself and never leaves a half-removed app. If it still fails, open **Windows Security → Virus & threat protection → Protection history** to see whether something was blocked. |
+| The app shows Electron's icon on the taskbar, or *Electron* in Task Manager | The app runs on Electron's own program file, which has Electron's icon and name. From 1.14.2 the app shows its own icon on the taskbar and in *Open with*. If you pinned it to the taskbar before 1.14.2, unpin that pin and pin it again from the Start menu. Task Manager still says *Electron*. |
 | Windows Security says a file is a threat, removes it, or you need permission to copy it | The app isn't code-signed (that needs a paid certificate), and its installer is a script that downloads the app runtime from GitHub and starts PowerShell, so antivirus software judges it by how it behaves. Versions 1.10 to 1.13.0 also installed updates with a hidden PowerShell helper, which looks like malware to many antivirus programs; from 1.13.1 the app runs no other programs, and from 1.14.1 the installer avoids the other patterns that are typically flagged. Open **Windows Security → Virus & threat protection → Protection history** to see what was flagged and the threat name. On a work PC, ask your IT team before allowing anything. To check a download is genuine, compare its SHA-256 (`Get-FileHash EaglesPDF-Setup.zip` in PowerShell) with `sha256` in [`latest.json`](downloads/latest.json). |
 | **Install Eagles PDF viewer** disappears from the extracted folder, or its window closes at once | Your antivirus may have removed it: see **Windows Security → Protection history**. You can also run setup directly: open the **files** folder, right-click **setup.ps1** → **Run with PowerShell**. |
 | *Couldn't check for updates* | The app needs the internet and access to `raw.githubusercontent.com`. Try **⋯ → Check for updates** again later, or download the installer with the link at the top of this page. |

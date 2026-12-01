@@ -245,7 +245,13 @@ OTHER KEYS
   F11 full screen
 
 UNINSTALL
-  Settings > Apps > Installed apps > Eagles PDF viewer > Uninstall.
+  Settings > Apps > Installed apps > Eagles PDF viewer > Uninstall, or
+  run Uninstall.cmd (in the "files" folder of the setup zip, or in the
+  app's folder). It closes the app and removes it, its shortcuts and its
+  "Open with" entry, and asks whether to remove your settings and
+  signatures too (Y for a complete removal). It says "has been removed"
+  only once the app's folder is really gone. Your PDFs are never touched.
+  Unpin any taskbar or Start pin yourself (right-click > Unpin).
 
 Third-party: MuPDF (AGPL-3.0, Artifex), Electron/Chromium (MIT/BSD),
 Lucide icons (ISC). See the 'licenses' folder and LICENSES.chromium.html.

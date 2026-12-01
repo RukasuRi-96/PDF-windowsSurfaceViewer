@@ -209,6 +209,9 @@ try {
     Set-RegValue "$classes\.pdf\OpenWithProgids" 'EaglesPDF.Document' '' 'String'
     Set-RegValue "$classes\Applications\EaglesPDF.exe\SupportedTypes" '.pdf' '' 'String'
     Set-RegValue "$classes\Applications\EaglesPDF.exe\DefaultIcon" '(Default)' ('"' + $icon + '",0') 'String'
+    # (the program file says "Electron": "Open with" shows this name instead)
+    Set-RegValue "$classes\Applications\EaglesPDF.exe" 'FriendlyAppName' 'Eagles PDF viewer' 'String'
+    Set-RegValue "$classes\EaglesPDF.Document\shell\open" 'FriendlyAppName' 'Eagles PDF viewer' 'String'
     Set-RegValue "$classes\Applications\EaglesPDF.exe\shell\open\command" '(Default)' $openCmd 'String'
 
     $uk = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\EaglesPDF'

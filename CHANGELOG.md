@@ -2,6 +2,11 @@
 
 The first lines under each version are shown in the app's update window.
 
+## 1.14.2
+
+- The app shows its own icon on the taskbar (and when pinned) instead of Electron's, and its own name in "Open with". If you pinned it before, unpin it and pin it again.
+- The uninstaller really removes the app: it waits for the app to close, removes the app's folder itself (no hidden background step) and only then says it's removed, or tells you to restart if Windows wouldn't let go of a file. It asks whether to remove your settings too, cleans up after an interrupted install, and no longer uses PowerShell.
+
 ## 1.14.1
 
 - The installer no longer does things antivirus software often treats as malware: it doesn't read other programs' command lines or decode hidden text, and it no longer removes Windows' "downloaded from the internet" mark from files.

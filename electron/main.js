@@ -20,6 +20,36 @@ const MIME = {
 };
 const isWin = process.platform === "win32";
 
+// Windows: the app's own name and icon on the taskbar (the program file is
+// Electron's, with Electron's icon). The icon is read from the install
+// folder (the installer puts icon.ico next to EaglesPDF.exe); Windows can't
+// read one from inside the app's archive. The app ID ties the taskbar button
+// (and pins) to the Start menu shortcut, which carries the icon.
+const APP_ID = "Eagles.PDFViewer";
+const INSTALLED_ICON = path.join(path.dirname(process.execPath), "icon.ico");
+const windowIcon = () => (isWin && fs.existsSync(INSTALLED_ICON) ? INSTALLED_ICON : path.join(__dirname, isWin ? "icon.ico" : "icon.png"));
+if (isWin) app.setAppUserModelId(APP_ID);
+
+// The Start menu and Desktop shortcuts point at this app with its icon and
+// app ID (made right once if the installer's lack the ID; a deleted Desktop
+// shortcut isn't brought back).
+function fixShortcuts() {
+  if (!isWin || !app.isPackaged || !fs.existsSync(INSTALLED_ICON)) return;
+  const exe = process.execPath;
+  const want = { target: exe, cwd: path.dirname(exe), icon: INSTALLED_ICON, iconIndex: 0, appUserModelId: APP_ID, description: "Fast touch and pen PDF reader" };
+  const places = [path.join(app.getPath("appData"), "Microsoft", "Windows", "Start Menu", "Programs"), app.getPath("desktop")];
+  places.forEach((dir, k) => {
+    const lnk = path.join(dir, "Eagles PDF viewer.lnk");
+    try {
+      let cur = null;
+      try { cur = shell.readShortcutLink(lnk); } catch {}
+      if (!cur && k > 0) return; // the Desktop one only if it's there
+      if (cur && cur.appUserModelId === APP_ID && path.resolve(cur.target || "").toLowerCase() === exe.toLowerCase() && (cur.icon || "").toLowerCase() === INSTALLED_ICON.toLowerCase()) return;
+      shell.writeShortcutLink(lnk, cur ? "replace" : "create", want);
+    } catch {}
+  });
+}
+
 if (process.env.INKLEAF_USER_DATA) app.setPath("userData", process.env.INKLEAF_USER_DATA);
 else migrateSettings();
 
@@ -98,7 +128,7 @@ function createWindow() {
     minHeight: 360,
     show: false,
     title: "Eagles PDF viewer",
-    icon: path.join(__dirname, isWin ? "icon.ico" : "icon.png"),
+    icon: windowIcon(),
     backgroundColor: nativeTheme.shouldUseDarkColors ? "#1b1c20" : "#f4f5f7",
     ...(isWin ? { titleBarStyle: "hidden", titleBarOverlay: overlayColors() } : {}),
     webPreferences: {
@@ -260,6 +290,7 @@ app.whenReady().then(() => {
     }
   });
   createWindow();
+  setTimeout(fixShortcuts, 4000);
 });
 
 app.on("window-all-closed", () => app.quit());

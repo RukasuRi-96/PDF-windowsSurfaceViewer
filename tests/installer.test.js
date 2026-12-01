@@ -39,6 +39,29 @@ for (const f of main) {
 }
 console.log("the app starts no other programs:", spawns.length === 0, spawns.length ? JSON.stringify(spawns) : "");
 
+// The uninstaller: plain commands (no PowerShell), says "removed" only once
+// the program folder is gone, waits for the app to close, clears leftovers,
+// asks before removing settings, removes the folder last on one line (it may
+// be running from inside it), and doesn't hide a delayed delete in the
+// background.
+{
+  const u = fs.readFileSync(path.join(R, "windows/Uninstall.cmd"), "utf8");
+  const lines = u.split(/\r?\n/).filter((l) => l.trim() && !/^\s*rem\b/i.test(l));
+  const last = lines[lines.length - 1];
+  const checks = {
+    noPowerShell: !/powershell/i.test(u),
+    waitsForTheApp: /tasklist .*EaglesPDF\.exe/i.test(u) && /taskkill \/im EaglesPDF\.exe/i.test(u),
+    shortcuts: /Start Menu\\Programs\\Eagles PDF viewer\.lnk/.test(u) && /Desktop\\Eagles PDF viewer\.lnk/.test(u) && /OneDrive/.test(u),
+    leftovers: /%DEST%\.old/.test(u) && /%DEST%\.new/.test(u) && /%DATA%\\versions/.test(u),
+    asksAboutSettings: /choice \/c YN/i.test(u) && /if errorlevel 2 goto keepdata/i.test(u),
+    folderLastOnOneLine: /^\(if exist "%DEST%" rmdir \/s \/q "%DEST%"/.test(last) && /has been removed/.test(last) && /could not be removed/.test(last),
+    removedOnlyAfterwards: u.indexOf("has been removed") === u.lastIndexOf("has been removed") && lines.indexOf(last) === lines.findIndex((l) => /has been removed/.test(l)),
+    leavesTheFolderFirst: /cd \/d "%TEMP%"/i.test(u),
+    noHiddenDelete: !/start\s+""\s+\/min/i.test(u),
+  };
+  console.log("uninstaller:", JSON.stringify(checks), Object.values(checks).every(Boolean));
+}
+
 // ASCII only (Windows PowerShell 5.1 reads a file without a BOM as ANSI).
 const nonAscii = scripts.filter((f) => /[^\x00-\x7f]/.test(fs.readFileSync(path.join(R, f), "utf8")));
 console.log("installer scripts are plain ASCII:", nonAscii.length === 0, nonAscii.join(" "));

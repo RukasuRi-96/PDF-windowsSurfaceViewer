@@ -1,12 +1,19 @@
 {
-  "version": "1.14.1",
+  "version": "1.14.2",
   "electron": "44.9.3",
   "date": "2026-12-01",
   "notes": [
-    "The installer no longer does things antivirus software often treats as malware: it doesn't read other programs' command lines or decode hidden text, and it no longer removes Windows' \"downloaded from the internet\" mark from files.",
-    "If antivirus stops a file during setup, setup says so and where to look."
+    "The app shows its own icon on the taskbar (and when pinned) instead of Electron's, and its own name in \"Open with\". If you pinned it before, unpin it and pin it again.",
+    "The uninstaller really removes the app: it waits for the app to close, removes the app's folder itself (no hidden background step) and only then says it's removed, or tells you to restart if Windows wouldn't let go of a file. It asks whether to remove your settings too, cleans up after an interrupted install, and no longer uses PowerShell."
   ],
   "changes": [
+    {
+      "version": "1.14.2",
+      "notes": [
+        "The app shows its own icon on the taskbar (and when pinned) instead of Electron's, and its own name in \"Open with\". If you pinned it before, unpin it and pin it again.",
+        "The uninstaller really removes the app: it waits for the app to close, removes the app's folder itself (no hidden background step) and only then says it's removed, or tells you to restart if Windows wouldn't let go of a file. It asks whether to remove your settings too, cleans up after an interrupted install, and no longer uses PowerShell."
+      ]
+    },
     {
       "version": "1.14.1",
       "notes": [
@@ -77,18 +84,11 @@
         "Updates came from a separate public page (since replaced by the app's own GitHub page in 1.10.2).",
         "The update window lists what changed in every version since yours."
       ]
-    },
-    {
-      "version": "1.10.0",
-      "notes": [
-        "Automatic updates: the app tells you when a new version is out and installs it for you (⋯ → Check for updates).",
-        "The download link now works without signing in to GitHub."
-      ]
     }
   ],
   "setup": {
-    "url": "https://raw.githubusercontent.com/RukasuRi-96/PDF-windowsSurfaceViewer/main/downloads/updates/EaglesPDF-Setup-1.14.1.zip",
-    "sha256": "d68f8fc58c76b5c6153ff1140bc65a647a26189a367254665487e7b7ea63b3ce",
-    "size": 9636661
+    "url": "https://raw.githubusercontent.com/RukasuRi-96/PDF-windowsSurfaceViewer/main/downloads/updates/EaglesPDF-Setup-1.14.2.zip",
+    "sha256": "bfa9e549b03d5fe2532b4285e8737949b44dc601fbe8a69c2c20260744b543b5",
+    "size": 9638119
   }
 }

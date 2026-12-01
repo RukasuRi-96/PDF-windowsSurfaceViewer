@@ -41,8 +41,10 @@ reg add "HKCU\Software\Classes\EaglesPDF.Document\shell\open\command" /ve /d "\"
 reg add "HKCU\Software\Classes\.pdf\OpenWithProgids" /v "EaglesPDF.Document" /t REG_NONE /f >nul
 reg add "HKCU\Software\Classes\Applications\EaglesPDF.exe\SupportedTypes" /v ".pdf" /t REG_SZ /d "" /f >nul
 reg add "HKCU\Software\Classes\Applications\EaglesPDF.exe\shell\open\command" /ve /d "\"%EXE%\" \"%%1\"" /f >nul
+reg add "HKCU\Software\Classes\Applications\EaglesPDF.exe" /v FriendlyAppName /d "Eagles PDF viewer" /f >nul
+reg add "HKCU\Software\Classes\EaglesPDF.Document\shell\open" /v FriendlyAppName /d "Eagles PDF viewer" /f >nul
 
-rem Show in Settings > Apps so it can be uninstalled normally.
+rem Show in Settings (Apps) so it can be uninstalled normally.
 set "UK=HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\EaglesPDF"
 reg add "%UK%" /v DisplayName /d "Eagles PDF viewer" /f >nul
 reg add "%UK%" /v DisplayIcon /d "\"%EXE%\",0" /f >nul
